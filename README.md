@@ -122,6 +122,22 @@ They stay in the code, in plain sight, so you can see exactly what they would ch
   `masking`, `push`, `i18n`, `pubblico`). References like `md/….md` in the comments point to internal design notes.
 - Comments, and the texts the server gives the AI, are in Italian.
 
+## Requirements
+
+An up-to-date browser that supports passkeys with the WebAuthn **PRF** extension: your private key is locked with
+your passkey, so the passkey must provide it.
+
+| Device | Browser | Status |
+|---|---|---|
+| Windows PC | Chrome, Edge (Windows Hello) | ✅ tested |
+| Android | Chrome (Google Password Manager) | ✅ tested |
+| Mac | Safari 18+ (macOS 15+), Chrome, Edge | 🔜 testing |
+| iPhone, iPad | iOS / iPadOS 18+ | 🔜 testing |
+| Firefox | recent versions | 🔜 testing |
+
+Save the passkey in your phone's or computer's keychain (Google, Apple, Windows Hello): some password managers do
+not provide PRF yet.
+
 ## Security
 
 Found a vulnerability? Please report it privately: see [SECURITY.md](SECURITY.md).
@@ -258,6 +274,22 @@ Restano nel codice, in vista, così si vede esattamente cosa cambierebbero.
 - Il resto del server (account, database, notifiche, anti-abuso) e i modelli e le regole del 🎭 Mascheramento.
 - Per questo il codice **non si avvia da solo**: importa moduli non pubblicati (`db`, `auth`, `files`, `masking`,
   `push`, `i18n`, `pubblico`). I riferimenti `md/….md` nei commenti rimandano a note di progetto interne.
+
+### Requisiti
+
+Un browser aggiornato che usa le passkey con l'estensione WebAuthn **PRF**: la chiave privata si chiude con la
+passkey, quindi la passkey deve saperlo fare.
+
+| Dispositivo | Browser | Stato |
+|---|---|---|
+| PC Windows | Chrome, Edge (Windows Hello) | ✅ provato |
+| Android | Chrome (Gestore password di Google) | ✅ provato |
+| Mac | Safari 18+ (macOS 15+), Chrome, Edge | 🔜 in prova |
+| iPhone, iPad | iOS / iPadOS 18+ | 🔜 in prova |
+| Firefox | versioni recenti | 🔜 in prova |
+
+Salva la passkey nel portachiavi del telefono o del computer (Google, Apple, Windows Hello): alcuni gestori di
+password non danno ancora il PRF.
 
 ### Sicurezza
 
