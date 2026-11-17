@@ -26,6 +26,7 @@ government systems.
 🎭 **Masking for Artificial Intelligences:** local models
 [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + control decision model (trained with
 [Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) as its teacher), on your device.
+→ **[How we measure it](https://cryptochat4.ai/come-misuriamo)**: numbers, method and what still gets through.
 
 ## In short
 
@@ -119,6 +120,8 @@ They stay in the code, in plain sight, so you can see exactly what they would ch
 - **Coming soon:** the browser code, where keys are created and messages are encrypted and decrypted. It will be
   published in a separate repository.
 - The rest of the server (accounts, database, notifications, anti-abuse) and the 🎭 masking models and rules.
+  What 🎭 Masking finds, what it misses and how we measure it is published here:
+  [How we measure 🎭 Masking](https://cryptochat4.ai/come-misuriamo).
 - So this code does **not run on its own**: it imports modules that are not published (`db`, `auth`, `files`,
   `masking`, `push`, `i18n`, `pubblico`). References like `md/….md` in the comments point to internal design notes.
 - Comments, and the texts the server gives the AI, are in Italian.
@@ -181,6 +184,7 @@ sistemi governativi.
 🎭 **Mascheramento per Intelligenze Artificiali:** modelli locali
 [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + modello decisionale di controllo (addestrato con
 [Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) come insegnante), sul tuo dispositivo.
+→ **[Come lo misuriamo](https://cryptochat4.ai/come-misuriamo)**: numeri, metodo e cosa sfugge ancora.
 
 ### In breve
 
@@ -274,6 +278,8 @@ Restano nel codice, in vista, così si vede esattamente cosa cambierebbero.
 - **Prossimamente:** il codice del browser, dove nascono le chiavi e dove i messaggi si cifrano e si decifrano.
   Sarà pubblicato in un repository a parte.
 - Il resto del server (account, database, notifiche, anti-abuso) e i modelli e le regole del 🎭 Mascheramento.
+  Cosa trova il 🎭 Mascherato, cosa gli sfugge e come lo misuriamo lo pubblichiamo qui:
+  [Come misuriamo il 🎭 Mascherato](https://cryptochat4.ai/come-misuriamo).
 - Per questo il codice **non si avvia da solo**: importa moduli non pubblicati (`db`, `auth`, `files`, `masking`,
   `push`, `i18n`, `pubblico`). I riferimenti `md/….md` nei commenti rimandano a note di progetto interne.
 
