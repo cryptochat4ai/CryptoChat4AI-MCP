@@ -11,6 +11,14 @@ The open-source MCP server that lets the AI (for now Claude) work on your <b>end
 > It is published so that anyone can read and verify what the server does with your messages.
 > It does not run on its own: see [What is not here](#what-is-not-here).
 
+🛡️ **Classical + Post-Quantum Encryption:** [P-384](https://en.wikipedia.org/wiki/P-384) +
+[ML-KEM-1024](https://en.wikipedia.org/wiki/ML-KEM) (NIST standards, highest level).
+The level the [NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) requires for
+government systems.
+
+🎭 **Masking for Artificial Intelligences:** local models
+[Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + control decision model, on your device.
+
 ## In short
 
 **We cannot read your messages. Only your devices, and the people you write to, open them with their private keys.**
@@ -51,10 +59,33 @@ the chat can ever open them.
    (`[PASSWORD?]`, `[CHIAVE?]`, `[CARTA?]`) before Claude reads.
 7. **Attachments** are decrypted in memory only and never saved in clear text (`extract.py`); photos are shrunk and
    stripped of their metadata.
-8. **Encryption** (`pq.py`): hybrid Classical + Post-Quantum, [P-384](https://en.wikipedia.org/wiki/P-384) +
-   [ML-KEM-1024](https://en.wikipedia.org/wiki/ML-KEM) (NIST standards, highest level), the level the
-   [NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) requires for government systems.
-   Older keys use X-Wing (ML-KEM-768 + X25519).
+8. **Encryption:** hybrid Classical + Post-Quantum (`pq.py`), see [Algorithms](#algorithms).
+
+## Algorithms
+
+**Hybrid:** every message is closed with a classical algorithm **and** a post-quantum one. To read it, an attacker
+must break both: the classical one protects today, the post-quantum one protects against the quantum computers of
+tomorrow ("harvest now, decrypt later").
+
+| What | Algorithm |
+|---|---|
+| Key exchange, classical | [ECDH P-384](https://en.wikipedia.org/wiki/P-384) (NIST curve, 192-bit security) |
+| Key exchange, post-quantum | [ML-KEM-1024](https://en.wikipedia.org/wiki/ML-KEM) (NIST FIPS 203, category 5: the highest) |
+| Proof of who wrote the message | X25519 between the sender's and the recipient's long-term keys |
+| Combining the keys | BLAKE2b |
+| Text of the message | XSalsa20-Poly1305 (authenticated encryption) |
+| Attachments | XChaCha20-Poly1305 (secretstream, 64 KiB chunks), a new key for every file |
+| Copy for the AI | XSalsa20-Poly1305 with the AI key |
+| Private key on your device | locked with your passkey (WebAuthn PRF): no password |
+| Keys created 6–9 November 2026 | X-Wing = X25519 + ML-KEM-768 (IETF draft), also post-quantum |
+| Keys created before 6 November 2026 and never changed | X25519 only, not post-quantum: "Change key" in the app upgrades them |
+
+- P-384 + ML-KEM-1024 is the combination of [CNSA 2.0](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite),
+  the suite the NSA requires for government systems.
+- Libraries: on the server [cryptography](https://github.com/pyca/cryptography) and
+  [PyNaCl](https://github.com/pyca/pynacl); in the browser [libsodium.js](https://github.com/jedisct1/libsodium.js)
+  and [noble](https://github.com/paulmillr/noble-post-quantum). Both sides produce the same bytes (tested).
+- No algorithm of our own: only published standards and widely used open-source libraries.
 
 ### Prototype switches
 
@@ -112,6 +143,14 @@ Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle
 > Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
 > Non si avvia da solo: vedi [Cosa non c'è](#cosa-non-cè).
 
+🛡️ **Cifratura Classica + Post-Quantistica:** [P-384](https://en.wikipedia.org/wiki/P-384) +
+[ML-KEM-1024](https://it.wikipedia.org/wiki/Kyber) (standard NIST, livello massimo).
+Livello richiesto dall'[NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) per i
+sistemi governativi.
+
+🎭 **Mascheramento per Intelligenze Artificiali:** modelli locali
+[Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + modello decisionale di controllo, sul tuo dispositivo.
+
 ### In breve
 
 **Noi non possiamo leggere i tuoi messaggi. Li aprono solo i tuoi dispositivi, e le persone a cui scrivi, con le
@@ -151,10 +190,33 @@ aprire nessuno, se non tu e le persone della chat.
    di carta (`[PASSWORD?]`, `[CHIAVE?]`, `[CARTA?]`) prima che Claude legga.
 7. **Gli allegati** si decifrano solo in memoria e non si salvano mai in chiaro (`extract.py`); le foto vengono
    rimpicciolite e private dei metadati.
-8. **Cifratura** (`pq.py`): ibrida Classica + Post-Quantistica, [P-384](https://en.wikipedia.org/wiki/P-384) +
-   [ML-KEM-1024](https://it.wikipedia.org/wiki/Kyber) (standard NIST, livello massimo), il livello richiesto
-   dall'[NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) per i sistemi governativi.
-   Le chiavi più vecchie usano X-Wing (ML-KEM-768 + X25519).
+8. **Cifratura:** ibrida Classica + Post-Quantistica (`pq.py`), vedi [Algoritmi](#algoritmi).
+
+### Algoritmi
+
+**Ibrida:** ogni messaggio è chiuso con un algoritmo classico **e** con uno post-quantistico. Per leggerlo bisogna
+romperli tutti e due: il classico protegge oggi, il post-quantistico protegge dai computer quantistici di domani
+("raccogli ora, decifra dopo").
+
+| Cosa | Algoritmo |
+|---|---|
+| Scambio delle chiavi, classico | [ECDH P-384](https://en.wikipedia.org/wiki/P-384) (curva NIST, sicurezza a 192 bit) |
+| Scambio delle chiavi, post-quantistico | [ML-KEM-1024](https://it.wikipedia.org/wiki/Kyber) (NIST FIPS 203, categoria 5: la più alta) |
+| Prova di chi ha scritto il messaggio | X25519 tra le chiavi fisse di chi scrive e di chi riceve |
+| Unione delle chiavi | BLAKE2b |
+| Testo del messaggio | XSalsa20-Poly1305 (cifratura autenticata) |
+| Allegati | XChaCha20-Poly1305 (secretstream, pezzi da 64 KiB), una chiave nuova per ogni file |
+| Copia per l'AI | XSalsa20-Poly1305 con la chiave per l'AI |
+| Chiave privata sul tuo dispositivo | chiusa con la passkey (WebAuthn PRF): nessuna password |
+| Chiavi create tra il 6 e il 9 novembre 2026 | X-Wing = X25519 + ML-KEM-768 (bozza IETF), anche questa post-quantistica |
+| Chiavi create prima del 6 novembre 2026 e mai cambiate | solo X25519, non post-quantistica: "Cambia chiave" nell'app le aggiorna |
+
+- P-384 + ML-KEM-1024 è la combinazione di [CNSA 2.0](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite),
+  l'insieme di algoritmi che l'NSA richiede per i sistemi governativi.
+- Librerie: sul server [cryptography](https://github.com/pyca/cryptography) e
+  [PyNaCl](https://github.com/pyca/pynacl); nel browser [libsodium.js](https://github.com/jedisct1/libsodium.js)
+  e [noble](https://github.com/paulmillr/noble-post-quantum). Le due parti producono gli stessi byte (provato).
+- Nessun algoritmo fatto in casa: solo standard pubblicati e librerie open source molto diffuse.
 
 #### Interruttori del prototipo
 
