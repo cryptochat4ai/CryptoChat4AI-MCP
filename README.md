@@ -24,7 +24,8 @@ The level the [NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_A
 government systems.
 
 🎭 **Masking for Artificial Intelligences:** local models
-[Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + control decision model, on your device.
+[Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + control decision model (trained with
+[Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) as its teacher), on your device.
 
 ## In short
 
@@ -178,7 +179,8 @@ Livello richiesto dall'[NSA](https://en.wikipedia.org/wiki/Commercial_National_S
 sistemi governativi.
 
 🎭 **Mascheramento per Intelligenze Artificiali:** modelli locali
-[Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + modello decisionale di controllo, sul tuo dispositivo.
+[Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + modello decisionale di controllo (addestrato con
+[Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) come insegnante), sul tuo dispositivo.
 
 ### In breve
 
