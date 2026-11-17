@@ -3,8 +3,15 @@
 <h1 align="center">CryptoChat4AI — MCP connector</h1>
 
 <p align="center">
-The open-source MCP server that lets the AI (for now Claude) work on your <b>end-to-end encrypted</b> chats.<br>
-<a href="https://cryptochat4.ai">cryptochat4.ai</a> · <a href="https://app.cryptochat4.ai">app.cryptochat4.ai</a> · <a href="#italiano">🇮🇹 Italiano</a>
+The open-source MCP server that lets the AI (for now Claude) work on your <b>end-to-end encrypted</b> chats.
+</p>
+
+<p align="center">
+<a href="https://cryptochat4.ai"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Try%20it%20free-cryptochat4.ai-1fb6ff?style=for-the-badge" alt="Try it free on cryptochat4.ai" height="44"></a>
+</p>
+
+<p align="center">
+👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: no installation, it works in your browser · <a href="#italiano">🇮🇹 Italiano</a>
 </p>
 
 > **BETA** · This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 0.22.2).
@@ -138,6 +145,14 @@ Powered by **[SOFT & ARTS](https://www.softandarts.com)**.
 ## 🇮🇹 Italiano
 
 Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle tue chat **cifrate end-to-end**.
+
+<p align="center">
+<a href="https://cryptochat4.ai"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Provalo%20gratis-cryptochat4.ai-1fb6ff?style=for-the-badge" alt="Provalo gratis su cryptochat4.ai" height="44"></a>
+</p>
+
+<p align="center">
+👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: nessuna installazione, funziona nel tuo browser
+</p>
 
 > **BETA** · È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 0.22.2).
 > Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
