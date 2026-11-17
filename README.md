@@ -84,8 +84,6 @@ tomorrow ("harvest now, decrypt later").
 | Attachments | XChaCha20-Poly1305 (secretstream, 64 KiB chunks), a new key for every file |
 | Copy for the AI | XSalsa20-Poly1305 with the AI key |
 | Private key on your device | locked with your passkey (WebAuthn PRF): no password |
-| Keys created 6–9 November 2026 | X-Wing = X25519 + ML-KEM-768 (IETF draft), also post-quantum |
-| Keys created before 6 November 2026 and never changed | X25519 only, not post-quantum: "Change key" in the app upgrades them |
 
 - P-384 + ML-KEM-1024 is the combination of [CNSA 2.0](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite),
   the suite the NSA requires for government systems.
@@ -223,8 +221,6 @@ romperli tutti e due: il classico protegge oggi, il post-quantistico protegge da
 | Allegati | XChaCha20-Poly1305 (secretstream, pezzi da 64 KiB), una chiave nuova per ogni file |
 | Copia per l'AI | XSalsa20-Poly1305 con la chiave per l'AI |
 | Chiave privata sul tuo dispositivo | chiusa con la passkey (WebAuthn PRF): nessuna password |
-| Chiavi create tra il 6 e il 9 novembre 2026 | X-Wing = X25519 + ML-KEM-768 (bozza IETF), anche questa post-quantistica |
-| Chiavi create prima del 6 novembre 2026 e mai cambiate | solo X25519, non post-quantistica: "Cambia chiave" nell'app le aggiorna |
 
 - P-384 + ML-KEM-1024 è la combinazione di [CNSA 2.0](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite),
   l'insieme di algoritmi che l'NSA richiede per i sistemi governativi.
