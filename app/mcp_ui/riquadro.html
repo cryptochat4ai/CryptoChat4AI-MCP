@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CryptoChat4AI</title>
+<style>
+  /* Scuro di default; segue il tema di Claude quando lo comunica (hostContext.theme) */
+  :root { --bg: #16181d; --fg: #e8e8ea; --muted: #9a9ca5; --box: #22252c; --line: #3a3e48; --mine: #163a54; --primary: #1787d2; --brand: #4fc3f7;
+          --ok: #2e9d5b; --warn: #c99a2e; color-scheme: dark; }
+  :root[data-theme="light"] { --bg: #ffffff; --fg: #1d1f24; --muted: #62656e; --box: #f3f4f6; --line: #d6d8dd;
+          --mine: #d4ebfb; --brand: #0f6cae; color-scheme: light; }
+  * { box-sizing: border-box; }
+  /* 0.5.61: cornice azzurra spessa, per vedere bene dove inizia e finisce il riquadro dentro Claude (idea dell'utente) */
+  body { margin: 0; padding: 14px 16px; background: var(--bg); color: var(--fg);
+         border: 4px solid var(--primary); border-radius: 14px;
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .head { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 8px; }
+  .head .logo { width: 24px; height: 24px; border-radius: 6px; flex: none; }
+  .brand { color: var(--brand); }
+  .to { color: var(--muted); margin-bottom: 6px; }
+  .rev { font-weight: bold; margin-bottom: 6px; }  /* 0.8.3: revisione del documento */
+  .to b { color: var(--fg); }
+  .text { background: var(--box); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+          white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
+  /* 0.9.5: titoli, grassetti ed elenchi come nei fumetti della pagina (0.8.4) */
+  .text .h1 { font-size: 1.3em; font-weight: 700; }
+  .text .h2 { font-size: 1.15em; font-weight: 700; }
+  /* 📊 0.16.2: tabelle */
+  .text .tbl { overflow-x: auto; white-space: normal; margin: 4px 0; }
+  .text table { border-collapse: collapse; font-size: 0.95em; }
+  .text th, .text td { border: 1px solid rgba(128, 128, 128, 0.5); padding: 3px 8px; text-align: left; vertical-align: top; white-space: pre-wrap; }
+  .text th { font-weight: 700; background: rgba(128, 128, 128, 0.12); }
+  .text .h3 { font-size: 1.05em; font-weight: 700; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { font: inherit; border-radius: 10px; padding: 9px 18px; cursor: pointer; border: 1px solid var(--line);
+           background: var(--box); color: var(--fg); }
+  button.send { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; min-height: 70px; resize: vertical; font: inherit; color: var(--fg); background: var(--box);
+             border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .msgs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; max-height: 320px; overflow-y: auto; }
+  .msg { max-width: 85%; padding: 8px 11px; border-radius: 10px; background: var(--box); border: 1px solid var(--line);
+         white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.mine { align-self: flex-end; background: var(--mine); }
+  .msg a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+  .msg time { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .msg .file { margin-top: 4px; font-size: 13px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .done { font-weight: 600; margin-top: 8px; white-space: pre-line; }
+  .warn { color: var(--warn); }
+  .hidden { display: none; }
+  /* Accesso di Claude spento: deve vedersi molto bene */
+  .alarm { background: #b3261e; color: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .alarm .big { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .alarm button { background: #fff; color: #b3261e; border-color: #fff; font-weight: 700; margin-top: 10px; }
+  .alarm .url { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; opacity: .9; }
+</style>
+</head>
+<body>
+<!-- 0.5.62: logo e nome in azzurro come nella pagina (SVG dentro il file: il riquadro non carica immagini esterne) -->
+<div class="head"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#1787d2"/><rect x="78" y="118" width="300" height="204" fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><polyline points="88,128 228.0,220.0 368,128" fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><path d="M285.0 295.5 V268.75 A45.0 45.0 0 0 1 375.0 268.75 V295.5" fill="none" stroke="#1787d2" stroke-width="52.0" stroke-linecap="round"/><rect x="241.0" y="279.5" width="178" height="145.0" rx="35.0" fill="#1787d2"/><path d="M285.0 295.5 V268.75 A45.0 45.0 0 0 1 375.0 268.75 V295.5" fill="none" stroke="#f5c542" stroke-width="24.0" stroke-linecap="round"/><rect x="255.0" y="293.5" width="150" height="117.0" rx="21.000000000000004" fill="#f5c542"/><text x="330" y="386" text-anchor="middle" font-size="70" fill="#1787d2" font-family="Segoe UI, Arial, sans-serif" font-weight="800">AI</text></svg><span class="brand">CryptoChat4AI</span></div>
+<div id="waiting" class="note" data-t="Un momento…">Un momento…</div>
+
+<!-- Accesso di Claude spento -->
+<div id="alarm" class="alarm hidden">
+  <div id="alarm-title" class="big" data-t="⛔ Claude non ha accesso ai tuoi messaggi">⛔ Claude non ha accesso ai tuoi messaggi</div>
+  <div id="alarm-text" data-t="Apri la pagina CryptoChat4AI e premi «🟢 Dai accesso a Claude».">Apri la pagina CryptoChat4AI e premi «🟢 Dai accesso a Claude».</div>
+  <button id="alarm-open" data-t="Apri CryptoChat4AI">Apri CryptoChat4AI</button>
+  <div id="alarm-url" class="url"></div>
+  <div id="alarm-account" class="url"></div>
+</div>
+
+<!-- Conferma di un messaggio preparato da Claude -->
+<div id="confirm" class="hidden">
+  <div id="confirm-rev" class="rev hidden"></div>
+  <div class="to"><span data-t="A:">A:</span> <b id="confirm-to"></b></div>
+  <div id="confirm-text" class="text"></div>
+  <div id="confirm-warning" class="note warn hidden"></div>
+  <div id="confirm-notes" class="note hidden" data-t="🔐 Nota riservata: qui restano le etichette, i nomi e i dati veri li vedi in CryptoChat4AI.">🔐 Nota riservata: qui restano le etichette, i nomi e i dati veri li vedi in CryptoChat4AI.</div>
+  <!-- 🔐 0.19.0 (tappa 3): bozza per un contatto: la firma e la manda l'app, qui niente Invia -->
+  <div id="confirm-in-app" class="note hidden" data-t="📲 Per un contatto il messaggio parte dall'app CryptoChat4AI: tocca «Apri CryptoChat4AI», si aprono le bozze, e premi Invia. Il tuo dispositivo lo firma con la tua chiave, che il server non ha.">📲 Per un contatto il messaggio parte dall'app CryptoChat4AI: tocca «Apri CryptoChat4AI», si aprono le bozze, e premi Invia. Il tuo dispositivo lo firma con la tua chiave, che il server non ha.</div>
+  <div class="buttons">
+    <button id="confirm-send" class="send">Invia</button>
+    <button id="confirm-open" class="send hidden" data-t="📲 Apri CryptoChat4AI">📲 Apri CryptoChat4AI</button>
+    <button id="confirm-cancel" data-t="Annulla">Annulla</button>
+  </div>
+  <div id="confirm-only-you" class="note" data-t="Parte solo se premi Invia: Claude non può farlo al posto tuo.">Parte solo se premi Invia: Claude non può farlo al posto tuo.</div>
+</div>
+
+<!-- Chat nel riquadro: tutta la conversazione, solo per l'utente, mai per il modello -->
+<div id="private" class="hidden">
+  <div class="to"><span data-t="💬 Chat con">💬 Chat con</span> <b id="private-to"></b></div>
+  <div id="private-msgs" class="msgs"></div>
+  <textarea id="private-text" placeholder="Scrivi qui (Invio manda, Maiuscolo+Invio va a capo)" data-t-placeholder="Scrivi qui (Invio manda, Maiuscolo+Invio va a capo)"></textarea>
+  <div class="buttons"><button id="private-send" class="send" data-t="Invia 🙈">Invia 🙈</button></div>
+  <div class="note" data-t="Solo tu vedi questo riquadro. Quello che scrivi qui parte come 🙈 Privato: Claude non lo legge. Se glielo chiedi, Claude legge i messaggi 🎭 (con nomi e dati nascosti) e 🤖, mai i 🙈. I messaggi nuovi compaiono da soli.">Solo tu vedi questo riquadro. Quello che scrivi qui parte come 🙈 Privato: Claude non lo legge. Se glielo chiedi, Claude legge i messaggi 🎭 (con nomi e dati nascosti) e 🤖, mai i 🙈. I messaggi nuovi compaiono da soli.</div>
+</div>
+
+<div id="outcome" class="done hidden"></div>
+
+<script>
+  // Protocollo MCP Apps: JSON-RPC via postMessage con Claude, che inoltra le chiamate ai tool al nostro server.
+  // Le chiamate fatte dal riquadro (tool con visibility ["app"]) e i loro risultati non passano dal modello.
+  let nextId = 1, ids = null, to = "", site = "";
+  const pending = new Map();
+  const $ = (id) => document.getElementById(id);
+
+  // 🌐 0.6.0 (md/INGLESE.md): italiano o inglese, con la lingua dell'account (data.lang) o, prima, quella di Claude.
+  // CC4_EN lo mette il server quando manda il riquadro: solo i testi di questa pagina, da static/i18n/en.json.
+  const CC4_EN = /*CC4_EN*/{};
+  let lang = "it";
+  const t = (text, ...args) => {
+    const out = lang === "en" && Object.hasOwn(CC4_EN, text) ? CC4_EN[text] : text;
+    return args.length ? out.replace(/\{(\d+)\}/g, (m, i) => (i < args.length ? String(args[i]) : m)) : out;
+  };
+  function setLang(value) {
+    if (value !== "it" && value !== "en" || value === lang) return;
+    lang = value;
+    document.documentElement.lang = value;
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+    for (const el of document.querySelectorAll("[data-t-placeholder]")) el.placeholder = t(el.dataset.tPlaceholder);
+  }
+
+  function request(method, params) {
+    const id = nextId++;
+    window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+  }
+  function notify(method, params) {
+    window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+  }
+  async function callTool(name, args) {
+    const result = await request("tools/call", { name, arguments: args });
+    return result.structuredContent || JSON.parse(result.content[0].text);
+  }
+  function applyTheme(ctx) {
+    if (ctx && ctx.theme) document.documentElement.dataset.theme = ctx.theme;
+  }
+  // 0.9.5: il testo formattato come nei fumetti della pagina: # titoli, **grassetto**, *corsivo*, elenchi "- ".
+  // Solo nodi di testo (niente HTML dal messaggio); i codici *crypto12* restano come sono
+  function renderMd(el, text) {
+    el.replaceChildren();
+    const inline = (box, line) => {
+      const re = /\*\*(?=\S)(.+?)(?<=\S)\*\*|(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])/g;
+      let last = 0, m;
+      while ((m = re.exec(line))) {
+        if (m[2] !== undefined && /^crypto\d+$/i.test(m[2])) continue;
+        box.append(line.slice(last, m.index));
+        const span = document.createElement(m[1] !== undefined ? "b" : "i");
+        span.textContent = m[1] !== undefined ? m[1] : m[2];
+        box.append(span);
+        last = m.index + m[0].length;
+      }
+      box.append(line.slice(last));
+    };
+    // 📊 0.16.2: tabelle "| a | b |" con la riga "|---|---|" (le stesse regole di static/md-tabelle.js)
+    const cells = line => {
+      const t = line.trim();
+      if (!t.startsWith("|")) return null;
+      const parts = t.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
+      return parts.length ? parts : null;
+    };
+    const sep = line => { const c = cells(line); return !!c && c.every(x => /^:?-{3,}:?$/.test(x)); };
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const head = cells(lines[i]);
+      if (!head || head.length < 2 || !sep(lines[i + 1] || "")) continue;
+      let j = i + 2;
+      while (j < lines.length && cells(lines[j]) && !sep(lines[j])) j++;
+      lines.splice(i, j - i, { table: [head, ...lines.slice(i + 2, j).map(cells)] });
+    }
+    lines.forEach((line, i) => {
+      if (typeof line !== "string") {
+        const box = document.createElement("div");
+        box.className = "tbl";
+        const table = document.createElement("table");
+        line.table.forEach((r, k) => {
+          const tr = table.insertRow();
+          for (let c = 0; c < line.table[0].length; c++) {
+            const td = document.createElement(k ? "td" : "th");
+            inline(td, c < r.length ? (c === line.table[0].length - 1 ? r.slice(c).join(" | ") : r[c]) : "");
+            tr.append(td);
+          }
+        });
+        box.append(table);
+        el.append(box);
+        return;
+      }
+      if (i && typeof lines[i - 1] === "string") el.append("\n");
+      const head = line.match(/^(#{1,3})\s+(.*)$/);
+      const item = line.match(/^(\s*)[-*]\s+(.*)$/);
+      if (head) {
+        const h = document.createElement("span");
+        h.className = `h${head[1].length}`;
+        inline(h, head[2]);
+        el.append(h);
+      } else if (item) {
+        el.append(`${item[1]}• `);
+        inline(el, item[2]);
+      } else inline(el, line);
+    });
+  }
+
+  function show(id) {
+    for (const el of ["waiting", "confirm", "private"]) $(el).classList.toggle("hidden", el !== id);
+  }
+  function outcome(text, warn) {
+    $("outcome").textContent = text;
+    $("outcome").classList.toggle("warn", !!warn);
+    $("outcome").classList.toggle("hidden", !text);
+  }
+  const PROBLEMS = {
+    not_found: "Questo messaggio è già stato inviato o annullato.",
+    not_contact: "Non è più tra i tuoi contatti: non inviato.",
+    blocked: "Hai bloccato questo contatto: sbloccalo nella pagina CryptoChat4AI per scrivergli. Non inviato.",
+    invalid: "Conferma non valida: messaggio non inviato.",
+    stale: "🔑 Una delle due chiavi è cambiata: messaggio non inviato. Chiedi a Claude di scriverlo di nuovo.",
+    expired: "Questo riquadro è scaduto: chiedi di nuovo a Claude di aprire la chat.",
+    empty: "Scrivi qualcosa prima di inviare.",
+  };
+  // Banner rosso "accesso spento". Nella chat privata si riprova da soli: appena l'utente dà l'accesso, si carica.
+  // Con il nome dell'utente (@mario): con più account si capisce subito da quale va dato l'accesso.
+  function alarm(on, text, user) {
+    if (on && $("alarm").classList.contains("hidden")) outcome("");  // via gli esiti vecchi ("Inviato…")
+    $("alarm").classList.toggle("hidden", !on);
+    if (user) $("alarm-title").textContent = t("⛔ Claude non ha accesso ai messaggi di {0}", user);
+    // 0.5.14: chi prova con due account (Claude collegato come @mario, accesso dato come @mario2) capisce perché
+    if (user) $("alarm-account").textContent = t("Questo Claude è collegato come {0}. Per usare un altro account CryptoChat4AI, in claude.ai → Impostazioni → Connettori scollega CryptoChat4AI e ricollegalo con quell'account.", user);
+    if (text) $("alarm-text").textContent = text.replace("{user}", user || "il tuo utente");
+    $("alarm-url").textContent = site;
+    $("alarm-open").classList.toggle("hidden", !site);
+  }
+  async function openSite() {
+    try {
+      await request("ui/open-link", { url: site });
+    } catch (e) {
+      $("alarm-url").textContent = t("Apri questo indirizzo: {0}", site);
+    }
+  }
+
+  // ---------- conferma ----------
+  async function decide(action) {
+    $("confirm-send").disabled = $("confirm-cancel").disabled = true;
+    try {
+      const { status, access_off } = await callTool("cryptochat_confirm_send", { ...ids, action });
+      if (status === "sent") outcome(t("✅ Inviato a {0}", to) + (access_off  // 🔒 0.12.2
+        ? "\n" + t("🔒 Accesso di Claude tolto. Per un'altra modifica ridallo dalla pagina CryptoChat4AI.") : ""));
+      else if (status === "cancelled") outcome(t("Annullato: il messaggio non è partito."));
+      else outcome(PROBLEMS[status] && t(PROBLEMS[status]) || t("Errore: messaggio non inviato."), true);
+      $("confirm").querySelector(".buttons").classList.add("hidden");
+    } catch (e) {
+      outcome(t("Errore di collegamento: messaggio non inviato. Riprova."), true);
+      $("confirm-send").disabled = $("confirm-cancel").disabled = false;
+    }
+  }
+
+  // ---------- chat privata ----------
+  // 🔗 Indirizzi web cliccabili (0.5.51): solo http/https, si vede l'indirizzo vero, si apre con ui/open-link
+  function linkify(text) {
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    for (const m of text.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"]+/gi)) {
+      let raw = m[0].replace(/[.,;:!?'"»)\]]+$/, "");
+      while (m[0].length > raw.length && m[0][raw.length] === ")" && raw.split("(").length > raw.split(")").length) raw += ")";
+      let url;
+      try { url = new URL(/^www\./i.test(raw) ? "https://" + raw : raw); } catch (e) { continue; }
+      if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+      frag.append(text.slice(last, m.index));
+      const a = document.createElement("a");
+      a.href = url.href;
+      a.textContent = raw;
+      a.rel = "noopener noreferrer nofollow";
+      a.target = "_blank";
+      a.addEventListener("click", async e => {
+        e.preventDefault();
+        try { await request("ui/open-link", { url: url.href }); } catch (err) { window.open(url.href, "_blank", "noopener"); }
+      });
+      frag.append(a);
+      last = m.index + raw.length;
+    }
+    frag.append(text.slice(last));
+    return frag;
+  }
+
+  function renderPrivate(messages) {
+    const box = $("private-msgs");
+    box.replaceChildren();
+    if (!messages.length) {
+      const empty = document.createElement("div");
+      empty.className = "note";
+      empty.textContent = t("Nessun messaggio finora.");
+      box.append(empty);
+    }
+    for (const m of messages) {
+      const div = document.createElement("div");
+      div.className = "msg" + (m.mine ? " mine" : "");
+      div.append(m.private ? "🙈 " : m.masked ? "🎭 " : "", linkify(m.text));
+      if (m.file) {
+        // 📎 (0.5.63): il file si apre nell'app, non qui (25 MB non passano dal riquadro)
+        const file = document.createElement("div");
+        file.className = "file";
+        file.append(m.file.voice ? t("🎤 Messaggio vocale ({0}) – ascoltalo nell'app: ", m.file.voice)
+          : t("📎 {0} ({1}) – aprilo nell'app: ", m.file.name, m.file.size), linkify(site));
+        div.append(file);
+      }
+      const time = document.createElement("time");
+      // 0.6.4: in un messaggio lungo il segno dell'inizio finisce fuori vista: ripetuto accanto all'ora (utente)
+      const mark = m.private ? "🙈 " : m.masked ? "🎭 " : "";
+      time.textContent = (mark && (m.text || "").length > 200 ? mark : "") + new Date(m.at).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      div.append(time);
+      box.append(div);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+  // Aggiornamento automatico finché il riquadro è aperto: si ridisegna solo se arriva qualcosa di nuovo
+  const REFRESH_MS = 5000;
+  let shown = "", timer = null;
+  async function loadPrivate(quiet) {
+    try {
+      const data = await callTool("cryptochat_private_fetch", { panel_token: ids.panel_token });
+      if (data.status === "locked") {
+        alarm(true, t("Apri la pagina CryptoChat4AI come {user} e premi «🟢 Dai accesso a Claude»: la chat si apre da sola."),
+              data.user);
+        $("private").classList.add("hidden");
+        return;  // si continua a riprovare ogni 5 secondi
+      }
+      alarm(false);
+      $("private").classList.remove("hidden");
+      if (data.status !== "ok") {
+        clearInterval(timer);  // riquadro scaduto o contatto rimosso: inutile riprovare
+        outcome(PROBLEMS[data.status] && t(PROBLEMS[data.status]) || t("Errore nel caricare i messaggi."), true);
+        return;
+      }
+      const signature = JSON.stringify(data.messages);
+      if (signature !== shown) {
+        shown = signature;
+        renderPrivate(data.messages);
+      }
+    } catch (e) {
+      if (!quiet) outcome(t("Errore di collegamento: non riesco a caricare i messaggi privati."), true);
+    }
+  }
+  function startPrivate() {
+    loadPrivate(false);
+    timer = setInterval(() => loadPrivate(true), REFRESH_MS);
+  }
+  async function sendPrivate() {
+    const text = $("private-text").value.trim();
+    if (!text) return;
+    $("private-send").disabled = true;
+    outcome("");
+    try {
+      const { status } = await callTool("cryptochat_private_send", { panel_token: ids.panel_token, text });
+      if (status === "sent") {
+        $("private-text").value = "";
+        outcome(t("✅ Inviato a {0} (🙈 privato)", to));
+        await loadPrivate(false);
+      } else if (status === "locked") {
+        await loadPrivate(false);  // mostra il banner; il testo resta nel riquadro, da reinviare dopo
+      } else {
+        outcome(PROBLEMS[status] && t(PROBLEMS[status]) || t("Errore: messaggio non inviato."), true);
+      }
+    } catch (e) {
+      outcome(t("Errore di collegamento: messaggio non inviato. Riprova."), true);
+    }
+    $("private-send").disabled = false;
+  }
+
+  // ---------- dati dal tool che ha aperto il riquadro ----------
+  function onToolResult(result) {
+    const data = result.structuredContent || {};
+    setLang(data.lang);
+    ids = (result._meta || {}).cc4ai;
+    site = data.site || "";
+    if (data.access === "off" && data.mode !== "private") {
+      // Messaggio non preparato: Claude non ha accesso
+      show("waiting");
+      $("waiting").classList.add("hidden");
+      alarm(true, t("Apri la pagina CryptoChat4AI come {user}, premi «🟢 Dai accesso a Claude», poi chiedi di nuovo a Claude."),
+            data.user);
+      return;
+    }
+    if (result.isError || data.error && data.mode !== "private" || !ids) {
+      show("waiting");
+      $("waiting").classList.add("hidden");
+      outcome(data.error && t(data.error) || t("Il riquadro non ha ricevuto i dati da CryptoChat4AI."), true);
+      return;
+    }
+    to = data.to || "";
+    if (data.mode === "private") {
+      $("private-to").textContent = to;
+      show("private");
+      startPrivate();
+    } else {
+      // 0.9.5 (utente): il destinatario anche sul pulsante, che con un testo lungo è l'unica cosa in vista
+      const who = data.self ? t("A me stesso ({0})", to) : to;
+      $("confirm-to").textContent = who;
+      $("confirm-send").textContent = data.self ? t("Invia ad A me stesso") : t("Invia a {0}", to);
+      renderMd($("confirm-text"), data.text);
+      if (data.rev) { $("confirm-rev").textContent = t("📄 Revisione {0} · {1}", data.rev, data.title || ""); $("confirm-rev").classList.remove("hidden"); }
+      // 0.8.3: show() è solo per le tre sezioni; con show("confirm-warning") l'avviso restava nascosto
+      if (data.warning) { $("confirm-warning").textContent = data.warning; $("confirm-warning").classList.remove("hidden"); }
+      if (data.notes) $("confirm-notes").classList.remove("hidden");  // 🔐 0.12.0
+      if (data.in_app) {  // 🔐 0.19.0: si manda dall'app
+        ["confirm-in-app", "confirm-open"].forEach(id => $(id).classList.remove("hidden"));
+        ["confirm-send", "confirm-only-you"].forEach(id => $(id).classList.add("hidden"));
+      }
+      show("confirm");
+    }
+  }
+
+  // Altezza del contenuto, misurata come fa l'SDK ufficiale (@modelcontextprotocol/ext-apps)
+  let lastSize = "";
+  function reportSize() {
+    requestAnimationFrame(() => {
+      const html = document.documentElement, saved = html.style.height;
+      html.style.height = "max-content";
+      const height = Math.ceil(html.getBoundingClientRect().height);
+      html.style.height = saved;
+      const width = Math.ceil(window.innerWidth);
+      if (`${width}x${height}` === lastSize) return;
+      lastSize = `${width}x${height}`;
+      notify("ui/notifications/size-changed", { width, height });
+    });
+  }
+
+  window.addEventListener("message", ({ data: msg }) => {
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.method && msg.id != null) {
+      // Richiesta di Claude al riquadro (ping, ui/resource-teardown…): rispondiamo sempre, senza dati
+      if (msg.method === "ui/resource-teardown") clearInterval(timer);
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+    } else if (msg.id != null && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(msg.error) : resolve(msg.result);
+    } else if (msg.method === "ui/notifications/tool-result") {
+      onToolResult(msg.params || {});
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyTheme(msg.params);
+    }
+  });
+
+  $("confirm-send").onclick = () => decide("send");
+  // 0.21.16 (prova con ChatGPT: dalla pagina iniziale non si trovavano le bozze): si apre direttamente ✨ → Bozze
+  $("confirm-open").onclick = async () => {
+    const url = site ? new URL("/?bozze=1", site).href : site;
+    try { await request("ui/open-link", { url }); } catch (err) { window.open(url, "_blank", "noopener"); }
+  };
+  $("confirm-cancel").onclick = () => decide("cancel");
+  $("private-send").onclick = sendPrivate;
+  $("alarm-open").onclick = openSite;
+  // 📱 0.14.9 (utente): sul telefono, come nella pagina (0.14.8), Invio va a capo e si manda con il pulsante
+  const phoneKeys = matchMedia("(pointer: coarse)");
+  $("private-text").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || phoneKeys.matches) return;
+    e.preventDefault();
+    if (!$("private-send").disabled) sendPrivate();
+  });
+
+  const resize = new ResizeObserver(reportSize);
+  resize.observe(document.documentElement);
+  resize.observe(document.body);
+
+  (async () => {
+    try {
+      const init = await request("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "cryptochat4ai-riquadro", version: "0.3.7" },
+        appCapabilities: { availableDisplayModes: ["inline"] },
+      });
+      applyTheme(init && init.hostContext);
+      // Finché non arrivano i dati, la lingua di Claude
+      const locale = String((init && init.hostContext && init.hostContext.locale) || "");
+      if (locale) setLang(locale.toLowerCase().startsWith("it") ? "it" : "en");
+      notify("ui/notifications/initialized", {});
+    } catch (e) {
+      outcome(t("Il riquadro non riesce a collegarsi a Claude: usa la pagina CryptoChat4AI."), true);
+    }
+    reportSize();
+  })();
+</script>
+</body>
+</html>

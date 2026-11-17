@@ -1,0 +1,201 @@
+<p align="center"><img src="images/logo.png" width="96" alt="CryptoChat4AI logo"></p>
+
+<h1 align="center">CryptoChat4AI — MCP connector</h1>
+
+<p align="center">
+The open-source MCP server that lets the AI (for now Claude) work on your <b>end-to-end encrypted</b> chats.<br>
+<a href="https://cryptochat4.ai">cryptochat4.ai</a> · <a href="https://app.cryptochat4.ai">app.cryptochat4.ai</a> · <a href="#italiano">🇮🇹 Italiano</a>
+</p>
+
+> **BETA** · This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 0.22.2).
+> It is published so that anyone can read and verify what the server does with your messages.
+> It does not run on its own: see [What is not here](#what-is-not-here).
+
+## In short
+
+**We cannot read your messages. Only your devices, and the people you write to, open them with their private keys.**
+The server stores and forwards encrypted data.
+
+There is one exception, and you choose it: while **"Claude's access"** is on, the server opens the copies of your
+🤖 Readable and 🎭 Masked messages that *your device* prepared for the AI, only to hand them to Claude. This happens
+in memory only, for at most 2 hours. 🙈 Private messages have no copy for the AI: nobody but you and the people in
+the chat can ever open them.
+
+## Who can read what
+
+| Message | You and the people in the chat | The server | The AI (Claude) |
+|---|---|---|---|
+| 🙈 Private | ✅ | ❌ never | ❌ never |
+| 🎭 Masked | ✅ with the real data | only labels like `[NOME_1]`, only while Claude's access is on | only labels |
+| 🤖 Readable | ✅ | only while Claude's access is on, in memory, to pass it to Claude | ✅ when you ask |
+
+## How the code shows it
+
+1. **Your private key never leaves your device.** It is created in your browser. The server keeps your public keys
+   and a copy of your private key locked with your passkey, which it cannot open: the passkey secret never leaves
+   the device. When you turn on Claude's access, the server accepts only a separate **AI key**:
+   `vault.unlock` refuses a private keyring (`NO_RING`), and `keys.parse_ai` refuses the key of your personal notes.
+2. **Claude's access is temporary and in memory only** (`vault.py`). The key is kept in a Python dictionary, never
+   written to disk, for at most `MAX_MINUTES` (2 hours). It is removed when you press Send on a message Claude
+   prepared (`vault.lock` in `cryptochat_confirm_send`).
+3. **🙈 Private messages have no copy for the AI.** The server cannot open them (`vault.NoAiCopy`,
+   `vault.NoteSealed`): Claude receives them without any text and is told not to guess.
+4. **🎭 Masking happens on your device**, before the copy for the AI is made. The server receives placeholders and
+   only turns them into labels such as `[NOME_1]`; the real data stay on your device.
+5. **Claude cannot send anything.** `cryptochat_send_message` only prepares a draft:
+   - in your own chat ("A me stesso", notes to self) it leaves only when you press Send in the panel shown in the
+     chat. The one-time code travels in `_meta`, which does not reach the model, and `cryptochat_confirm_send` is
+     visible only to the panel;
+   - for a contact, your device signs and sends the draft from the app.
+6. **A last barrier for secrets.** `segreti.py` hides what looks like a password, a key or a card number
+   (`[PASSWORD?]`, `[CHIAVE?]`, `[CARTA?]`) before Claude reads.
+7. **Attachments** are decrypted in memory only and never saved in clear text (`extract.py`); photos are shrunk and
+   stripped of their metadata.
+8. **Encryption** (`pq.py`): hybrid Classical + Post-Quantum, [P-384](https://en.wikipedia.org/wiki/P-384) +
+   [ML-KEM-1024](https://en.wikipedia.org/wiki/ML-KEM) (NIST standards, highest level), the level the
+   [NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) requires for government systems.
+   Older keys use X-Wing (ML-KEM-768 + X25519).
+
+### Prototype switches
+
+`interruttori.py` contains switches from earlier phases of the prototype. On app.cryptochat4.ai they are **off**:
+
+- `CC4_FULL_RING`: the server would accept the whole private keyring (the earlier design, replaced by the AI key);
+- `CC4_CONTACT_MASKING`, `CC4_PHONE_MASKING`: 🎭 masking done by the server instead of the device.
+
+They stay in the code, in plain sight, so you can see exactly what they would change.
+
+## What is in here
+
+| File | What it does |
+|---|---|
+| `app/mcp_server.py` | the tools the AI can use: read, prepare a message (never send it), open the chat |
+| `app/mcp_ui/riquadro.html` | the panel shown inside the AI chat, with the Send button |
+| `app/vault.py` | Claude's access: the AI key in memory, for a limited time |
+| `app/keys.py`, `app/pq.py` | public keys, keyring checks, post-quantum encryption |
+| `app/segreti.py` | passwords, keys and card numbers hidden from the AI |
+| `app/extract.py`, `app/pagine.py` | readable attachments, pages of 🎭 Masked PDFs |
+| `app/interruttori.py` | the prototype switches |
+
+## What is not here
+
+- **Coming soon:** the browser code, where keys are created and messages are encrypted and decrypted. It will be
+  published in a separate repository.
+- The rest of the server (accounts, database, notifications, anti-abuse) and the 🎭 masking models and rules.
+- So this code does **not run on its own**: it imports modules that are not published (`db`, `auth`, `files`,
+  `masking`, `push`, `i18n`, `pubblico`). References like `md/….md` in the comments point to internal design notes.
+- Comments, and the texts the server gives the AI, are in Italian.
+
+## Security
+
+Found a vulnerability? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE). The names "CryptoChat4AI" and "CryptoChat4Skype" and their logos are not licensed
+(Apache-2.0, section 6). Third-party libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The predecessor, [CryptoChat4Skype](https://github.com/softandarts/CryptoChat4Skype) (2006–2016), is archived as a
+historic project.
+
+Powered by **[SOFT & ARTS](https://www.softandarts.com)**.
+
+---
+
+<a id="italiano"></a>
+
+## 🇮🇹 Italiano
+
+Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle tue chat **cifrate end-to-end**.
+
+> **BETA** · È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 0.22.2).
+> Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
+> Non si avvia da solo: vedi [Cosa non c'è](#cosa-non-cè).
+
+### In breve
+
+**Noi non possiamo leggere i tuoi messaggi. Li aprono solo i tuoi dispositivi, e le persone a cui scrivi, con le
+loro chiavi private.** Il server conserva e inoltra dati cifrati.
+
+C'è una sola eccezione, e la scegli tu: mentre l'**"Accesso di Claude"** è acceso, il server apre le copie dei tuoi
+messaggi 🤖 Leggibili e 🎭 Mascherati che *il tuo dispositivo* ha preparato per l'AI, solo per passarle a Claude.
+Succede solo in memoria e al massimo per 2 ore. I messaggi 🙈 Privati non hanno una copia per l'AI: non li può
+aprire nessuno, se non tu e le persone della chat.
+
+### Chi legge cosa
+
+| Messaggio | Tu e le persone della chat | Il server | L'AI (Claude) |
+|---|---|---|---|
+| 🙈 Privato | ✅ | ❌ mai | ❌ mai |
+| 🎭 Mascherato | ✅ con i dati veri | solo etichette come `[NOME_1]`, solo con l'Accesso di Claude acceso | solo etichette |
+| 🤖 Leggibile | ✅ | solo con l'Accesso di Claude acceso, in memoria, per passarlo a Claude | ✅ quando glielo chiedi |
+
+### Come lo mostra il codice
+
+1. **La chiave privata non lascia mai il tuo dispositivo.** Nasce nel browser. Il server tiene le chiavi pubbliche
+   e una copia della chiave privata chiusa con la passkey, che non può aprire: il segreto della passkey non lascia
+   mai il dispositivo. Quando accendi l'Accesso di Claude, il server accetta solo una **chiave per l'AI**, separata:
+   `vault.unlock` rifiuta il portachiavi privato (`NO_RING`) e `keys.parse_ai` rifiuta la chiave delle tue note.
+2. **L'Accesso di Claude è a tempo e solo in memoria** (`vault.py`). La chiave sta in un dizionario Python, mai su
+   disco, al massimo per `MAX_MINUTES` (2 ore). Si toglie da sola quando premi Invia su un messaggio preparato da
+   Claude (`vault.lock` in `cryptochat_confirm_send`).
+3. **I 🙈 Privati non hanno una copia per l'AI.** Il server non li può aprire (`vault.NoAiCopy`,
+   `vault.NoteSealed`): a Claude arrivano senza testo, con l'indicazione di non indovinarlo.
+4. **Il 🎭 Mascheramento si fa sul tuo dispositivo**, prima della copia per l'AI. Il server riceve dei segnaposto e
+   li trasforma soltanto in etichette come `[NOME_1]`: i dati veri restano sul tuo dispositivo.
+5. **Claude non può inviare niente.** `cryptochat_send_message` prepara solo una bozza:
+   - in "A me stesso" parte solo quando premi Invia nel riquadro che compare in chat. Il codice monouso viaggia
+     in `_meta`, che non arriva al modello, e `cryptochat_confirm_send` lo vede solo il riquadro;
+   - per un contatto, la bozza la firma e la invia il tuo dispositivo, dall'app.
+6. **Un'ultima barriera per i segreti.** `segreti.py` nasconde quello che sembra una password, una chiave o un numero
+   di carta (`[PASSWORD?]`, `[CHIAVE?]`, `[CARTA?]`) prima che Claude legga.
+7. **Gli allegati** si decifrano solo in memoria e non si salvano mai in chiaro (`extract.py`); le foto vengono
+   rimpicciolite e private dei metadati.
+8. **Cifratura** (`pq.py`): ibrida Classica + Post-Quantistica, [P-384](https://en.wikipedia.org/wiki/P-384) +
+   [ML-KEM-1024](https://it.wikipedia.org/wiki/Kyber) (standard NIST, livello massimo), il livello richiesto
+   dall'[NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) per i sistemi governativi.
+   Le chiavi più vecchie usano X-Wing (ML-KEM-768 + X25519).
+
+#### Interruttori del prototipo
+
+`interruttori.py` contiene interruttori delle fasi precedenti del prototipo. Su app.cryptochat4.ai sono **spenti**:
+
+- `CC4_FULL_RING`: il server accetterebbe il portachiavi privato intero (il progetto di prima, sostituito dalla
+  chiave per l'AI);
+- `CC4_CONTACT_MASKING`, `CC4_PHONE_MASKING`: il 🎭 Mascheramento fatto dal server invece che dal dispositivo.
+
+Restano nel codice, in vista, così si vede esattamente cosa cambierebbero.
+
+### Cosa c'è
+
+| File | Cosa fa |
+|---|---|
+| `app/mcp_server.py` | gli strumenti che l'AI può usare: leggere, preparare un messaggio (mai inviarlo), aprire la chat |
+| `app/mcp_ui/riquadro.html` | il riquadro dentro la chat dell'AI, con il pulsante Invia |
+| `app/vault.py` | l'Accesso di Claude: la chiave per l'AI in memoria, a tempo |
+| `app/keys.py`, `app/pq.py` | chiavi pubbliche, controlli del portachiavi, cifratura post-quantistica |
+| `app/segreti.py` | password, chiavi e numeri di carta nascosti all'AI |
+| `app/extract.py`, `app/pagine.py` | allegati leggibili, pagine dei PDF 🎭 Mascherati |
+| `app/interruttori.py` | gli interruttori del prototipo |
+
+### Cosa non c'è
+
+- **Prossimamente:** il codice del browser, dove nascono le chiavi e dove i messaggi si cifrano e si decifrano.
+  Sarà pubblicato in un repository a parte.
+- Il resto del server (account, database, notifiche, anti-abuso) e i modelli e le regole del 🎭 Mascheramento.
+- Per questo il codice **non si avvia da solo**: importa moduli non pubblicati (`db`, `auth`, `files`, `masking`,
+  `push`, `i18n`, `pubblico`). I riferimenti `md/….md` nei commenti rimandano a note di progetto interne.
+
+### Sicurezza
+
+Hai trovato una vulnerabilità? Segnalacela in privato: vedi [SECURITY.md](SECURITY.md).
+
+### Licenza
+
+[Apache License 2.0](LICENSE). I nomi "CryptoChat4AI" e "CryptoChat4Skype" e i loro loghi non sono concessi in
+licenza (Apache-2.0, sezione 6). Librerie di terzi: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Il predecessore, [CryptoChat4Skype](https://github.com/softandarts/CryptoChat4Skype) (2006–2016), è archiviato come
+progetto storico.
+
+Powered by **[SOFT & ARTS](https://www.softandarts.com)**.
