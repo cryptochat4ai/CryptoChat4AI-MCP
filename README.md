@@ -14,7 +14,7 @@ The open-source MCP server that lets the AI (for now Claude) work on your <b>end
 👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: no installation, it works in your browser · <a href="#italiano">🇮🇹 Italiano</a>
 </p>
 
-> **BETA** · This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 0.22.2).
+> **BETA** · This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 0.22.3).
 > It is published so that anyone can read and verify what the server does with your messages.
 > It does not run on its own: see [What is not here](#what-is-not-here).
 
@@ -26,7 +26,7 @@ government systems.
 🎭 **Masking for Artificial Intelligences:** local models
 [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + control decision model (trained with
 [Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) as its teacher), on your device.
-→ **[How we measure it](https://cryptochat4.ai/come-misuriamo)**: numbers, method and what still gets through.
+→ **[How we measure it](https://cryptochat4.ai/come-misuriamo?lang=en)**: numbers, method and what still gets through.
 
 ## In short
 
@@ -121,7 +121,7 @@ They stay in the code, in plain sight, so you can see exactly what they would ch
   published in a separate repository.
 - The rest of the server (accounts, database, notifications, anti-abuse) and the 🎭 masking models and rules.
   What 🎭 Masking finds, what it misses and how we measure it is published here:
-  [How we measure 🎭 Masking](https://cryptochat4.ai/come-misuriamo).
+  [How we measure 🎭 Masking](https://cryptochat4.ai/come-misuriamo?lang=en).
 - So this code does **not run on its own**: it imports modules that are not published (`db`, `auth`, `files`,
   `masking`, `push`, `i18n`, `pubblico`). References like `md/….md` in the comments point to internal design notes.
 - Comments, and the texts the server gives the AI, are in Italian.
@@ -172,7 +172,7 @@ Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle
 👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: nessuna installazione, funziona nel tuo browser
 </p>
 
-> **BETA** · È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 0.22.2).
+> **BETA** · È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 0.22.3).
 > Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
 > Non si avvia da solo: vedi [Cosa non c'è](#cosa-non-cè).
 
@@ -184,7 +184,7 @@ sistemi governativi.
 🎭 **Mascheramento per Intelligenze Artificiali:** modelli locali
 [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + modello decisionale di controllo (addestrato con
 [Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) come insegnante), sul tuo dispositivo.
-→ **[Come lo misuriamo](https://cryptochat4.ai/come-misuriamo)**: numeri, metodo e cosa sfugge ancora.
+→ **[Come lo misuriamo](https://cryptochat4.ai/come-misuriamo?lang=it)**: numeri, metodo e cosa sfugge ancora.
 
 ### In breve
 
@@ -279,7 +279,7 @@ Restano nel codice, in vista, così si vede esattamente cosa cambierebbero.
   Sarà pubblicato in un repository a parte.
 - Il resto del server (account, database, notifiche, anti-abuso) e i modelli e le regole del 🎭 Mascheramento.
   Cosa trova il 🎭 Mascherato, cosa gli sfugge e come lo misuriamo lo pubblichiamo qui:
-  [Come misuriamo il 🎭 Mascherato](https://cryptochat4.ai/come-misuriamo).
+  [Come misuriamo il 🎭 Mascherato](https://cryptochat4.ai/come-misuriamo?lang=it).
 - Per questo il codice **non si avvia da solo**: importa moduli non pubblicati (`db`, `auth`, `files`, `masking`,
   `push`, `i18n`, `pubblico`). I riferimenti `md/….md` nei commenti rimandano a note di progetto interne.
 
