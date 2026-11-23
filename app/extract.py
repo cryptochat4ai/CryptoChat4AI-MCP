@@ -5,6 +5,7 @@ Tutto in memoria: il file decifrato e il testo estratto non si salvano mai.
 
 import csv
 import io
+import re
 import zipfile
 
 TEXT = {".txt", ".md", ".csv", ".tsv", ".log", ".json", ".xml", ".html", ".htm", ".ini", ".yaml", ".yml"}
@@ -22,6 +23,23 @@ MASKED_MAX = 60_000
 
 class Unreadable(Exception):
     """Il file c'è ma l'AI non lo può leggere: il messaggio dice perché, in parole semplici."""
+
+
+# 🔤 0.27.5 (md/RITOCCHI_0_27_5.md §3): PDF con il testo storpiato (manca la tabella ToUnicode del carattere): poche
+# vocali E quasi nessuna parola comune (di almeno 2 lettere: "e", "i", "a" escono anche dal testo storpiato). Stessa regola di static/estrai-locale.js (garbled)
+VOWELS = set("aeiouyàáèéìíòóùú")
+COMMON = set(("di il la che è per un una del della in da non con le lo gli si se al alla sono come "
+              "anche più the of and to is for on that de et les des der die und das el en los").split())
+
+
+def garbled(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) < 80:
+        return False
+    vowels = sum(c.lower() in VOWELS for c in letters) / len(letters)
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    common = sum(w in COMMON for w in words) / len(words)
+    return vowels < 0.33 and common < 0.03
 
 
 def kind(name: str, mime: str = "") -> str:
@@ -57,6 +75,8 @@ def _pdf(data: bytes) -> str:
         raise Unreadable("il PDF è rovinato")
     if not any(ch.isalnum() for page in pages for ch in page):
         raise Unreadable("il PDF non contiene testo: è una scansione (foto di pagine). Per ora non so leggerla")
+    if any(garbled(page) for page in pages):
+        raise Unreadable("il testo di questo PDF non si legge: si vede bene, ma è scritto con un codice che non si può copiare. Per ora non so leggerlo")
     return "\n\n".join(f"--- pagina {i} di {len(pages)} ---\n{page}" for i, page in enumerate(pages, 1))
 
 

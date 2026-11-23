@@ -388,11 +388,24 @@ def _masked_doc(env: dict, f: dict) -> bool:
     return _is_masked(env) and isinstance(f.get("text"), str) and bool(f["text"].strip())
 
 
+CODE_RE = re.compile(r"[A-Z]{2}\d{3}")
+CODE_NAME_RE = re.compile(r"Mascherato-[A-Z]{2}\d{3}(\.[a-z0-9]{1,8})?")
+
+
+def _ai_doc_name(name) -> str:
+    """🐞 0.24.3 (utente: "contratto_firmato_ROSSI_MARIO_….pdf" arrivava a Claude in chiaro): il nome del file di un
+    documento 🎭 non va mai all'AI, solo "documento" con l'estensione. Nessun modello riconosce un nome scritto tra
+    trattini bassi, e l'utente nell'anteprima non lo vede. Vale anche per i documenti mandati prima.
+    🏷 0.27.6: passa solo un nome fatto esattamente come "Mascherato-AA001.pdf" (il codice, mai il nome vero)."""
+    name = str(name or "")
+    return name if CODE_NAME_RE.fullmatch(name) else "documento" + extract.ext_of(name)
+
+
 def _masked_name(user_id: int, env: dict, f: dict) -> str:
-    """Anche il nome del file può contenere nomi ("Contratto Rossi.docx"): mascherato come il testo."""
-    name = str(f.get("name", "documento"))[:200]
-    return (masking.mask(user_id, name, env.get("hide", []), env.get("show", []), kinds=env.get("kinds"))
-            or "documento" + extract.ext_of(name))
+    code = env.get("code")
+    if isinstance(code, str) and CODE_RE.fullmatch(code):  # 🏷 0.27.6
+        return f"Mascherato-{code}{extract.ext_of(str(f.get('name') or ''))}"
+    return _ai_doc_name(f.get("name"))
 
 
 def _note_document(user_id: int, doc: dict, part: int) -> dict:
@@ -406,7 +419,7 @@ def _note_document(user_id: int, doc: dict, part: int) -> dict:
             "veri li rimette l'app CryptoChat4AI.")
     if part < len(pieces):
         note += f" Il documento continua: per il pezzo successivo chiama di nuovo con part={part + 1}."
-    return {"name": masking.from_placeholders(user_id, str(doc.get("name", "documento"))[:200]), "masked": True,
+    return {"name": _ai_doc_name(doc.get("name")), "masked": True,
             "part": part, "parts": len(pieces), "text": pieces[part - 1], "note": note}
 
 
@@ -446,7 +459,7 @@ def _note_pages(user_id: int, doc: dict, pages: list[dict], part: int) -> CallTo
             "nuova, usa le stesse etichette e prepara il documento COMPLETO: i dati veri li rimette l'app CryptoChat4AI.")
     if part < parts:
         note += f" Il documento continua: per le pagine successive chiama di nuovo con part={part + 1}."
-    info = _secretless({"name": labels[0], "masked": True, "pages": len(pages), "part": part, "parts": parts,
+    info = _secretless({"name": _ai_doc_name(doc.get("name")), "masked": True, "pages": len(pages), "part": part, "parts": parts,
                         "text": page_text, "note": note})
     return CallToolResult(content=[TextContent(type="text", text=json.dumps(info, ensure_ascii=False)), *content])
 
@@ -598,7 +611,7 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
                         if env.get("_ai") and isinstance(env.get("doc"), dict) and row["file_id"]:
                             # 🔐 0.12.1: documento 🎭 di una nota riservata: solo il testo mascherato dal dispositivo
                             item["attachment"] = {"attachment_id": row["file_id"], "kind": "documento", "masked": True,
-                                                  "name": masking.from_placeholders(user_id, str(env["doc"].get("name", "documento"))[:200])}
+                                                  "name": _ai_doc_name(env["doc"].get("name"))}
                             if pages := pagine.valid(env["doc"].get("pages")):  # 🎭 0.16.0
                                 item["attachment"]["pages"] = len(pages)
                         elif (f := _file(env, row)) is not None and _masked_doc(env, f):

@@ -1,13 +1,16 @@
-"""🔑 Chiavi a versioni (0.5.97, md/CAMBIA_CHIAVE.md e md/CIFRATURA.md §2).
+"""🔑 Chiavi a versioni (md/CAMBIA_CHIAVE.md e md/CIFRATURA.md §2-§3).
 
-Ogni account ha una chiave per versione (1, 2, 3…): X25519 e, dalla 0.5.97, anche X-Wing (post-quantistica).
+Ogni account ha una chiave per versione (1, 2, 3…): X25519 (prova chi ha scritto) e P-384 + ML-KEM-1024
+(post-quantistica; nel database e nelle API si chiama ancora `xwing_key`, il nome di quando era X-Wing).
 "🔄 Cambia chiave" aggiunge una versione; ogni messaggio ricorda con quali versioni è stato chiuso (kv, peer_kv),
 così i vecchi si aprono ancora.
 
-Il portachiavi privato (tutte le versioni) lo tiene solo l'utente: nel browser, chiuso con la passkey (PRF), e in
-memoria nel Vault mentre l'accesso di Claude è acceso. Formato, uguale in app.js:
-  - 32 byte: la chiave X25519 delle versioni 1 di prima della 0.5.97;
-  - altrimenti JSON {"cc4": 2, "keys": [{"v": 1, "x": "<X25519>", "w": "<seme X-Wing>"}, …]} (base64url).
+Il portachiavi privato (tutte le versioni) lo tiene solo l'utente: nel browser, chiuso con la passkey (PRF). Formato,
+uguale in app.js: JSON {"cc4": 2, "keys": [{"v": 1, "x": "<X25519>", "w": "<seme P-384 + ML-KEM-1024>",
+"n": "<seme note>", "a": "<seme AI>"}, …]} (base64url). Al server, con l'accesso di Claude, arrivano solo i semi "a"
+(con CC4_FULL_RING spento, il predefinito).
+
+🧹 0.26.0 (md/MCP_OPEN_SOURCE.md §6): tolti il portachiavi di 32 byte (X25519 da sola) e le chiavi X-Wing.
 """
 
 import base64
@@ -41,7 +44,7 @@ def history(conn, user_id: int) -> dict[int, dict]:
     return {r["version"]: {"public_key": r["public_key"], "xwing_key": r["xwing_key"]} for r in rows}
 
 
-def add(conn, user_id: int, version: int, public_key: str, xwing_key: str | None) -> None:
+def add(conn, user_id: int, version: int, public_key: str, xwing_key: str) -> None:
     conn.execute("INSERT OR REPLACE INTO identity_keys (user_id, public_key, version, xwing_key) VALUES (?, ?, ?, ?)",
                  (user_id, public_key, version, xwing_key))
     conn.execute("INSERT INTO key_history (user_id, version, public_key, xwing_key) VALUES (?, ?, ?, ?)",
@@ -49,27 +52,23 @@ def add(conn, user_id: int, version: int, public_key: str, xwing_key: str | None
 
 
 def valid_public(public_key: str, xwing_key: str | None) -> bool:
+    """X25519 (32 byte) e, sempre, P-384 + ML-KEM-1024."""
     try:
-        if len(unb64u(public_key)) != 32:
-            return False
-        # 🛡️ 0.11.0: la chiave post-quantistica è X-Wing (prima) o P-384 + ML-KEM-1024 (chiavi nuove)
-        return xwing_key is None or len(unb64u(xwing_key)) in (pq.PUBLIC_BYTES, pq.Q_PUBLIC_BYTES)
+        return len(unb64u(public_key)) == 32 and bool(xwing_key) and len(unb64u(xwing_key)) == pq.Q_PUBLIC_BYTES
     except ValueError:
         return False
 
 
 # ---------- portachiavi privato ----------
 
-def parse_ring(raw: bytes) -> dict[int, tuple[bytes, bytes | None]]:
-    """{versione: (X25519 privata, seme X-Wing o None)}."""
-    if len(raw) == 32:
-        return {1: (raw, None)}
+def parse_ring(raw: bytes) -> dict[int, tuple[bytes, bytes]]:
+    """{versione: (X25519 privata, seme P-384 + ML-KEM-1024)}."""
     try:
         data = json.loads(raw)
-        ring = {int(k["v"]): (unb64u(k["x"]), unb64u(k["w"]) if k.get("w") else None) for k in data["keys"]}
+        ring = {int(k["v"]): (unb64u(k["x"]), unb64u(k["w"])) for k in data["keys"]}
     except (ValueError, KeyError, TypeError) as e:
         raise ValueError("Portachiavi non valido") from e
-    if not ring or any(len(x) != 32 or (w is not None and len(w) != pq.SEED_BYTES) for x, w in ring.values()):
+    if not ring or any(len(x) != 32 or len(w) != pq.SEED_BYTES for x, w in ring.values()):
         raise ValueError("Portachiavi non valido")
     return ring
 
@@ -77,21 +76,22 @@ def parse_ring(raw: bytes) -> dict[int, tuple[bytes, bytes | None]]:
 def parse_ai(raw: bytes) -> dict[int, bytes]:
     """🔐 0.12.0 (md/CHIAVE_AI.md): i semi della chiave per l'AI ("a") di ogni versione. Il seme della chiave delle note
     ("n") non deve mai arrivare al server: se c'è, il portachiavi si rifiuta."""
-    if len(raw) == 32:
-        return {}
-    data = json.loads(raw)
-    if any("n" in k for k in data["keys"]):
+    try:
+        data = json.loads(raw)
+        entries = data["keys"]
+    except (ValueError, KeyError, TypeError) as e:
+        raise ValueError("Portachiavi non valido") from e
+    if any("n" in k for k in entries):
         raise ValueError("La chiave delle note non si dà al server")
-    out = {int(k["v"]): unb64u(k["a"]) for k in data["keys"] if k.get("a")}
+    out = {int(k["v"]): unb64u(k["a"]) for k in entries if k.get("a")}
     if any(len(a) != 32 for a in out.values()):
         raise ValueError("Portachiavi non valido")
     return out
 
 
-def check_ring(ring: dict[int, tuple[bytes, bytes | None]], cur: dict) -> None:
+def check_ring(ring: dict[int, tuple[bytes, bytes]], cur: dict) -> None:
     """La versione in uso del portachiavi deve corrispondere alle chiavi pubbliche registrate sul server."""
     mine = ring.get(cur["version"])
-    if not mine or b64u(crypto_scalarmult_base(mine[0])) != cur["public_key"]:
-        raise ValueError("La chiave privata non corrisponde a questo account")
-    if cur["xwing_key"] and (not mine[1] or b64u(pq.pq_public(mine[1], unb64u(cur["xwing_key"]))) != cur["xwing_key"]):
+    if (not mine or b64u(crypto_scalarmult_base(mine[0])) != cur["public_key"]
+            or b64u(pq.public_key_q(mine[1])) != cur["xwing_key"]):
         raise ValueError("La chiave privata non corrisponde a questo account")

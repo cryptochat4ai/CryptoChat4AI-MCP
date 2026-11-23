@@ -5,7 +5,8 @@ per leggere e scrivere a nome dell'utente, il server deve poter decifrare durant
 Nel prodotto finale sarà un'app separata (cc4-vault), poi in un ambiente confidenziale (TEE).
 
 0.5.97: tiene tutto il portachiavi (le chiavi di ogni versione, md/CIFRATURA.md §2), così Claude legge anche i
-messaggi chiusi con una chiave vecchia; scrive con lo schema 2 (post-quantistico) se le due chiavi lo permettono.
+messaggi chiusi con una chiave vecchia; scrive con lo schema 2 (post-quantistico).
+🧹 0.26.0: niente più schema 1 (crypto_box, X25519 da sola) né portachiavi di 32 byte.
 """
 
 import hashlib
@@ -15,7 +16,6 @@ import time
 from datetime import datetime, timezone
 
 from nacl.bindings import crypto_scalarmult_base
-from nacl.public import Box, PrivateKey, PublicKey
 from nacl.secret import SecretBox
 
 from . import keys, pq
@@ -24,7 +24,7 @@ from .keys import b64u, unb64u  # noqa: F401  (usati anche da mcp_server)
 MAX_MINUTES = 2 * 60  # 0.12.4 (utente): 2 ore (prima 8); si toglie anche da solo dopo Invia
 
 _lock = threading.Lock()
-_keys: dict[int, tuple[dict, float]] = {}  # user_id -> (portachiavi {versione: (X25519, seme X-Wing)}, scadenza)
+_keys: dict[int, tuple[dict, float]] = {}  # user_id -> (portachiavi {versione: (X25519, seme post-q.)}, scadenza)
 
 
 class VaultLocked(Exception):
@@ -55,10 +55,10 @@ def unlock(user_id: int, secret_key_b64: str, current: dict, minutes: int) -> fl
     from . import interruttori  # qui: interruttori non dipende da niente, ma vault si importa presto
     raw = unb64u(secret_key_b64)
     try:
-        entries = [] if len(raw) == 32 else json.loads(raw)["keys"]
+        entries = json.loads(raw)["keys"]
     except (ValueError, KeyError, TypeError) as e:
         raise ValueError("La chiave privata non corrisponde a questo account") from e
-    private = len(raw) == 32 or any("x" in k or "w" in k for k in entries)
+    private = any("x" in k or "w" in k for k in entries)
     if private and not interruttori.full_ring():
         # 🔐 0.19.0 (md/CLAUDE_E_CONTATTI.md, tappa 3): il portachiavi non deve arrivare qui (CC4_FULL_RING spento)
         raise ValueError(NO_RING)
@@ -115,9 +115,9 @@ def decrypt(user_id: int, row: dict, own_keys: dict, peer_keys: dict) -> dict:
     ring = _ring(user_id)
     kv, peer_kv = row.get("kv") or 1, row.get("peer_kv") or 1
     # 🔐 0.12.0: "A me stesso" riservata: il server apre solo la copia per l'AI (le note 🙈 non ce l'hanno)
-    if (row.get("scheme") or 1) == AI_SCHEME:
+    if row.get("scheme") == AI_SCHEME:
         return open_ai(user_id, kv, row["nonce"], row["ciphertext"])
-    if (row.get("scheme") or 1) == NOTE_SCHEME:
+    if row.get("scheme") == NOTE_SCHEME:
         if not row.get("ai_ciphertext"):
             raise NoteSealed()
         return open_ai(user_id, kv, row["ai_nonce"], row["ai_ciphertext"])
@@ -134,15 +134,9 @@ def decrypt(user_id: int, row: dict, own_keys: dict, peer_keys: dict) -> dict:
     sk_x, seed = ring[kv]
     sender = own_keys[kv] if row["outgoing"] else peer_keys[peer_kv]
     sender_x = unb64u(sender["public_key"])
-    if (row.get("scheme") or 1) == 2:
-        if seed is None:
-            raise ValueError("Messaggio post-quantistico senza la chiave X-Wing")
-        own_pq = own_keys.get(kv, {}).get("xwing_key")  # 🛡️ 0.11.0: X-Wing o P-384 + ML-KEM-1024
-        plain = pq.open_(unb64u(row["ciphertext"]), unb64u(row["nonce"]), sk_x, seed, sender_x,
-                         unb64u(own_pq) if own_pq else None)
-    else:
-        plain = Box(PrivateKey(sk_x), PublicKey(sender_x)).decrypt(unb64u(row["ciphertext"]), unb64u(row["nonce"]))
-    return json.loads(plain)
+    if row.get("scheme") != 2:
+        raise ValueError("Schema di cifratura non più supportato")
+    return json.loads(pq.open_(unb64u(row["ciphertext"]), unb64u(row["nonce"]), sk_x, seed, sender_x))
 
 
 def _ai_key(user_id: int, kv: int) -> bytes:
@@ -176,7 +170,14 @@ def _own_key(sk_x: bytes) -> bytes:
 
 
 def _own_ai_key(seed: bytes) -> bytes:
-    """🔐 0.19.0: la stessa cosa, dalla chiave per l'AI (il server non ha più la chiave privata)."""
+    """🔐 0.19.0: la stessa cosa, dalla chiave per l'AI (il server non ha più la chiave privata). 🏷 0.27.0: calcolata
+    come la pagina (app.js hash32: BLAKE2b dell'etichetta seguita dal seme), che ora apre e aggiorna la tabella
+    (md/MASCHERATO_IN_CHAT.md §3)."""
+    return hashlib.blake2b(b"cc4-etich-ai" + seed, digest_size=32).digest()
+
+
+def _own_ai_key_old(seed: bytes) -> bytes:
+    """Fino alla 0.26: la "person" di BLAKE2b, che la libreria della pagina non permette. Solo per aprire."""
     return hashlib.blake2b(seed, digest_size=32, person=b"cc4-etich-ai").digest()
 
 
@@ -198,23 +199,25 @@ def seal_own(user_id: int, data: bytes) -> tuple[int, str, str]:
 def open_own(user_id: int, kv: int, nonce: str, ciphertext: str) -> bytes:
     """Il contrario di seal_own; anche con una chiave vecchia (dopo "Cambia chiave"). Prova la chiave per l'AI e,
     se il server ce l'ha, la chiave privata (le tabelle salvate prima della 0.19.0)."""
+    return open_own_ex(user_id, kv, nonce, ciphertext)[0]
+
+
+def open_own_ex(user_id: int, kv: int, nonce: str, ciphertext: str) -> tuple[bytes, bool]:
+    """Come open_own; in più True se si è aperta con una chiave che la pagina non sa calcolare (da richiudere)."""
     ring, ai = _ring(user_id), _ai.get(user_id, {})
-    candidates = ([_own_ai_key(ai[kv])] if kv in ai else []) + ([_own_key(ring[kv][0])] if kv in ring else [])
-    for key in candidates:
+    candidates = ([(_own_ai_key(ai[kv]), False), (_own_ai_key_old(ai[kv]), True)] if kv in ai else []) \
+        + ([(_own_key(ring[kv][0]), True)] if kv in ring else [])
+    for key, old in candidates:
         try:
-            return SecretBox(key).decrypt(unb64u(ciphertext), unb64u(nonce))
+            return SecretBox(key).decrypt(unb64u(ciphertext), unb64u(nonce)), old
         except Exception:
             continue
     raise ValueError("Chiave di questa versione non disponibile")
 
 
-def _seal(env: bytes, sk_x: bytes, recipient: dict, scheme: int) -> tuple[str, str]:
-    recipient_x = unb64u(recipient["public_key"])
-    if scheme == 2:
-        nonce, ct = pq.seal(env, sk_x, recipient_x, unb64u(recipient["xwing_key"]))
-        return b64u(nonce), b64u(ct)
-    box = Box(PrivateKey(sk_x), PublicKey(recipient_x)).encrypt(env)
-    return b64u(box.nonce), b64u(box.ciphertext)
+def _seal(env: bytes, sk_x: bytes, recipient: dict) -> tuple[str, str]:
+    nonce, ct = pq.seal(env, sk_x, unb64u(recipient["public_key"]), unb64u(recipient["xwing_key"]))
+    return b64u(nonce), b64u(ct)
 
 
 def encrypt_pair(user_id: int, own_username: str, own_keys: dict, peer_username: str,
@@ -229,7 +232,6 @@ def encrypt_pair(user_id: int, own_username: str, own_keys: dict, peer_username:
     if kv not in ring or b64u(crypto_scalarmult_base(ring[kv][0])) != mine["public_key"]:
         raise VaultLocked()  # la chiave è cambiata su un altro dispositivo: va riacceso l'accesso con quella nuova
     sk_x = ring[kv][0]
-    scheme = 2 if mine["xwing_key"] and theirs["xwing_key"] else 1
     envelope = {"v": 1, "from": own_username, "to": peer_username, "text": text,
                 "ts": datetime.now(timezone.utc).isoformat()}
     if via:
@@ -238,7 +240,7 @@ def encrypt_pair(user_id: int, own_username: str, own_keys: dict, peer_username:
         envelope["level"] = level
     envelope.update(extra or {})  # 📄 0.8.3: "rev", la revisione di un documento
     env = json.dumps(envelope).encode()
-    nonce, ciphertext = _seal(env, sk_x, theirs, scheme)
-    self_nonce, self_ciphertext = _seal(env, sk_x, mine, scheme)
+    nonce, ciphertext = _seal(env, sk_x, theirs)
+    self_nonce, self_ciphertext = _seal(env, sk_x, mine)
     return {"nonce": nonce, "ciphertext": ciphertext, "self_nonce": self_nonce, "self_ciphertext": self_ciphertext,
-            "scheme": scheme, "my_kv": kv, "peer_kv": peer_kv}
+            "scheme": 2, "my_kv": kv, "peer_kv": peer_kv}

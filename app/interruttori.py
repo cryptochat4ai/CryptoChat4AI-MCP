@@ -17,6 +17,10 @@ lette a ogni richiesta. Il blocco sta qui, sul server: la pagina nasconde solo i
 - CC4_DECISION_MODEL (0.21.0, md/DECISION_MODEL.md tappa 3): il secondo controllo nell'anteprima 🎭 (parole in giallo,
   semaforo, "invio lo stesso?"). Acceso (predefinito): si spegne con CC4_DECISION_MODEL=0 senza togliere il codice.
 
+- CC4_MODEL_CACHE (0.24.0, md/VELOCITA.md §2): le finestre già lette dal modello del PC si salvano (cifrate, sul
+  dispositivo) e si riusano. Acceso (predefinito): le finestre sono quelle di sempre, quindi il risultato è identico.
+  Si spegne con CC4_MODEL_CACHE=0: si rilegge tutto ogni volta, come prima.
+
 Il modello sul server si carica solo se uno dei primi due è acceso (model_needed).
 """
 
@@ -48,6 +52,10 @@ def masked_pdf_file() -> bool:
 
 def decision_model() -> bool:
     return _on("CC4_DECISION_MODEL", True)
+
+
+def model_cache() -> bool:
+    return _on("CC4_MODEL_CACHE", True)
 
 
 def site() -> bool:

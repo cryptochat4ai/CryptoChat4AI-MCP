@@ -1,17 +1,14 @@
-"""🛡️ Cifratura ibrida post-quantistica (0.5.97, md/CIFRATURA.md §2).
+"""🛡️ Cifratura ibrida post-quantistica (md/CIFRATURA.md §3).
 
-X-Wing (bozza IETF draft-connolly-cfrg-xwing-kem) = ML-KEM-768 + X25519: per aprire un messaggio bisogna romperli
-tutti e due. Il browser usa quello di libsodium.js 1.0.22; qui è rifatto con i pezzi di `cryptography` (ML-KEM-768)
-e PyNaCl (X25519), con gli stessi byte (provato contro libsodium.js: tests/test_pq.py).
+Ogni account ha una chiave P-384 + ML-KEM-1024 (FIPS 203 categoria 5, CNSA 2.0): per aprire un messaggio bisogna
+romperle tutte e due. Il browser usa noble (@noble/post-quantum 0.7.1, @noble/curves 2.4.0,
+static/vendor/noble-pq-0.7.1), qui `cryptography`; stessi byte (tests/test_pq1024.py).
 
-Busta "schema 2": capsula X-Wing verso chi riceve + X25519 tra le chiavi fisse di chi scrive e di chi riceve (prova chi
-ha scritto, come crypto_box), uniti con BLAKE2b; il testo si chiude con secretbox (XSalsa20-Poly1305).
+Busta "schema 2": capsula P-384 + ML-KEM-1024 verso chi riceve + X25519 tra le chiavi fisse di chi scrive e di chi
+riceve (prova chi ha scritto), uniti con BLAKE2b; il testo si chiude con secretbox (XSalsa20-Poly1305).
 
-🛡️ 0.11.0 (md/CIFRATURA.md §3, utente: "il massimo che c'è"): le chiavi nuove sono P-384 + ML-KEM-1024, il livello più
-alto degli standard NIST (FIPS 203, categoria 5; CNSA 2.0), al posto di X-Wing. Stessa busta "schema 2": la capsula è
-quella del tipo di chiave di chi riceve (si riconosce dalla lunghezza della chiave pubblica), così chi ha la chiave
-nuova e chi non l'ha ancora cambiata si scrivono sempre in modo post-quantistico. Il browser usa noble (@noble/post-
-quantum 0.7.1, @noble/curves 2.4.0, static/vendor/noble-pq-0.7.1), qui `cryptography`; stessi byte (tests/test_pq1024.py).
+🧹 0.26.0 (md/MCP_OPEN_SOURCE.md §6): dopo il reset tolte le chiavi di prima (X25519 da sola e X-Wing = ML-KEM-768 +
+X25519), che nessun account ha più.
 """
 
 import hashlib
@@ -23,51 +20,6 @@ from nacl.bindings import crypto_scalarmult, crypto_scalarmult_base
 from nacl.secret import SecretBox
 
 SEED_BYTES = 32
-PUBLIC_BYTES = 1216        # 1184 di ML-KEM-768 + 32 di X25519
-CAPSULE_BYTES = 1120       # 1088 di ML-KEM-768 + 32 di X25519
-_MLKEM_PUBLIC = 1184
-_MLKEM_CAPSULE = 1088
-_XWING_LABEL = bytes.fromhex("5c2e2f2f5e5c")  # "\.//^\"
-MESSAGE_LABEL = b"cc4-msg-v2"
-
-
-def _expand(seed: bytes) -> tuple[mlkem.MLKEM768PrivateKey, bytes]:
-    if len(seed) != SEED_BYTES:
-        raise ValueError("Seme X-Wing non valido")
-    x = hashlib.shake_256(seed).digest(96)
-    return mlkem.MLKEM768PrivateKey.from_seed_bytes(x[:64]), x[64:96]
-
-
-def public_key(seed: bytes) -> bytes:
-    m, sk_x = _expand(seed)
-    return m.public_key().public_bytes_raw() + crypto_scalarmult_base(sk_x)
-
-
-def _combine(ss_m: bytes, ss_x: bytes, ct_x: bytes, pk_x: bytes) -> bytes:
-    return hashlib.sha3_256(ss_m + ss_x + ct_x + pk_x + _XWING_LABEL).digest()
-
-
-def encapsulate(pk: bytes) -> tuple[bytes, bytes]:
-    """(segreto comune, capsula) verso una chiave pubblica X-Wing."""
-    if len(pk) != PUBLIC_BYTES:
-        raise ValueError("Chiave pubblica X-Wing non valida")
-    pk_m, pk_x = pk[:_MLKEM_PUBLIC], pk[_MLKEM_PUBLIC:]
-    ss_m, ct_m = mlkem.MLKEM768PublicKey.from_public_bytes(pk_m).encapsulate()
-    ek_x = os.urandom(32)
-    ct_x = crypto_scalarmult_base(ek_x)
-    return _combine(ss_m, crypto_scalarmult(ek_x, pk_x), ct_x, pk_x), ct_m + ct_x
-
-
-def decapsulate(capsule: bytes, seed: bytes) -> bytes:
-    if len(capsule) != CAPSULE_BYTES:
-        raise ValueError("Capsula X-Wing non valida")
-    m, sk_x = _expand(seed)
-    ct_m, ct_x = capsule[:_MLKEM_CAPSULE], capsule[_MLKEM_CAPSULE:]
-    return _combine(m.decapsulate(ct_m), crypto_scalarmult(sk_x, ct_x), ct_x, crypto_scalarmult_base(sk_x))
-
-
-# ---------- 🛡️ 0.11.0: P-384 + ML-KEM-1024 ----------
-
 _MLKEM1024_PUBLIC = 1568
 _MLKEM1024_CAPSULE = 1568
 _P384_POINT = 97           # punto non compresso: 0x04 || x || y
@@ -122,41 +74,24 @@ def decapsulate_q(capsule: bytes, seed: bytes) -> bytes:
     return _combine_q(m.decapsulate(ct_m), ss_p, ct_p, _point(p))
 
 
-def is_q(pq_public: bytes | None) -> bool:
-    """La chiave post-quantistica è P-384 + ML-KEM-1024 (0.11.0)? Altrimenti X-Wing."""
-    return pq_public is not None and len(pq_public) == Q_PUBLIC_BYTES
-
-
-def pq_public(seed: bytes, like: bytes | None) -> bytes:
-    """La chiave pubblica del seme, dello stesso tipo di `like` (quella registrata sul server)."""
-    return public_key_q(seed) if is_q(like) else public_key(seed)
-
-
 # ---------- busta "schema 2" ----------
 
-def message_key(shared: bytes, dh: bytes, sender_x: bytes, recipient_x: bytes, label: bytes = MESSAGE_LABEL) -> bytes:
+def message_key(shared: bytes, dh: bytes, sender_x: bytes, recipient_x: bytes) -> bytes:
     # Stesso calcolo di app.js (crypto_generichash da 32 byte, senza chiave = BLAKE2b-256)
-    return hashlib.blake2b(label + shared + dh + sender_x + recipient_x, digest_size=32).digest()
+    return hashlib.blake2b(MESSAGE_LABEL_Q + shared + dh + sender_x + recipient_x, digest_size=32).digest()
 
 
 def seal(plain: bytes, sender_sk_x: bytes, recipient_x: bytes, recipient_pq: bytes) -> tuple[bytes, bytes]:
-    """Una copia del messaggio, schema 2: (nonce, capsula + secretbox). La capsula è del tipo della chiave di chi
-    riceve: X-Wing o, dalla 0.11.0, P-384 + ML-KEM-1024."""
-    q = is_q(recipient_pq)
-    shared, capsule = encapsulate_q(recipient_pq) if q else encapsulate(recipient_pq)
+    """Una copia del messaggio, schema 2: (nonce, capsula + secretbox)."""
+    shared, capsule = encapsulate_q(recipient_pq)
     key = message_key(shared, crypto_scalarmult(sender_sk_x, recipient_x), crypto_scalarmult_base(sender_sk_x),
-                      recipient_x, MESSAGE_LABEL_Q if q else MESSAGE_LABEL)
+                      recipient_x)
     nonce = os.urandom(SecretBox.NONCE_SIZE)
     return nonce, capsule + SecretBox(key).encrypt(plain, nonce).ciphertext
 
 
-def open_(ciphertext: bytes, nonce: bytes, own_sk_x: bytes, own_seed: bytes, sender_x: bytes,
-          own_pq: bytes | None = None) -> bytes:
-    """Apre una copia di cui sei il destinatario (per la tua copia, sender_x è la tua chiave pubblica). `own_pq`: la tua
-    chiave pubblica post-quantistica di quella versione, per sapere di che tipo è la capsula."""
-    q = is_q(own_pq)
-    size = Q_CAPSULE_BYTES if q else CAPSULE_BYTES
-    shared = decapsulate_q(ciphertext[:size], own_seed) if q else decapsulate(ciphertext[:size], own_seed)
-    key = message_key(shared, crypto_scalarmult(own_sk_x, sender_x), sender_x, crypto_scalarmult_base(own_sk_x),
-                      MESSAGE_LABEL_Q if q else MESSAGE_LABEL)
-    return SecretBox(key).decrypt(ciphertext[size:], nonce)
+def open_(ciphertext: bytes, nonce: bytes, own_sk_x: bytes, own_seed: bytes, sender_x: bytes) -> bytes:
+    """Apre una copia di cui sei il destinatario (per la tua copia, sender_x è la tua chiave pubblica)."""
+    shared = decapsulate_q(ciphertext[:Q_CAPSULE_BYTES], own_seed)
+    key = message_key(shared, crypto_scalarmult(own_sk_x, sender_x), sender_x, crypto_scalarmult_base(own_sk_x))
+    return SecretBox(key).decrypt(ciphertext[Q_CAPSULE_BYTES:], nonce)
