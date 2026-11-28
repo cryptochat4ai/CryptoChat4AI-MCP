@@ -21,6 +21,13 @@ lette a ogni richiesta. Il blocco sta qui, sul server: la pagina nasconde solo i
   dispositivo) e si riusano. Acceso (predefinito): le finestre sono quelle di sempre, quindi il risultato è identico.
   Si spegne con CC4_MODEL_CACHE=0: si rilegge tutto ogni volta, come prima.
 
+- CC4_MAX_DEVICES (0.29.0, md/LIMITE_DISPOSITIVI.md): un numero, i dispositivi per account (predefinito 3; 0 = nessun
+  limite). Gli account nascosti (impostazione segreta del server, md/ACCOUNT_NASCOSTI.md) non hanno limite.
+
+- 📎 Allegati su misura (0.31.0, md/ALLEGATI_SU_MISURA.md, Pro con istanza dedicata): CC4_FILE_OPEN_HOURS (ore sul
+  server dopo la prima apertura, predefinito 24), CC4_FILE_UNOPENED_DAYS (giorni se nessuno lo apre, 30),
+  CC4_USER_QUOTA_MB (spazio per utente, 200). Letti all'avvio (files.py): cambiarli riavvia l'app.
+
 Il modello sul server si carica solo se uno dei primi due è acceso (model_needed).
 """
 
@@ -56,6 +63,26 @@ def decision_model() -> bool:
 
 def model_cache() -> bool:
     return _on("CC4_MODEL_CACHE", True)
+
+
+def max_devices() -> int:
+    """📱 0.29.0 (md/LIMITE_DISPOSITIVI.md): quanti dispositivi per account (il Free: 3). 0 = nessun limite."""
+    value = os.environ.get("CC4_MAX_DEVICES")
+    if value is None:
+        return 3
+    try:
+        return max(int(value.strip()), 0)
+    except ValueError:
+        return 3
+
+
+def number(name: str, default: int) -> int:
+    """Un numero intero > 0 dall'ambiente; mancante, sbagliato o <= 0: il predefinito."""
+    try:
+        value = int(os.environ.get(name, "").strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
 
 
 def site() -> bool:

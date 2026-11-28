@@ -82,7 +82,7 @@ def _panel_locked(user_id: int) -> dict:
 # riscaricare dopo una modifica si cambia l'indirizzo (v2 = handshake, v3 = chat privata, v4 = aggiornamento automatico,
 # v5 = Invio per mandare, v6 = avviso "accesso di Claude spento", v7 = tutta la conversazione).
 # I vecchi indirizzi restano e restituiscono la pagina nuova.
-PANEL_UI = "ui://cryptochat4ai/riquadro-v22.html"  # 0.12.2: dopo Invia "accesso tolto"
+PANEL_UI = "ui://cryptochat4ai/riquadro-v23.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"
 OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
 PANEL_HTML = os.path.join(os.path.dirname(__file__), "mcp_ui", "riquadro.html")
 
@@ -167,7 +167,7 @@ def _label(c) -> str:
 
 def _contacts(conn, user_id: int) -> list[dict]:
     rows = conn.execute(
-        "SELECT u.id, u.username, k.public_key, u.id = c.owner_id AS self, "
+        "SELECT u.id, u.username, k.public_key, u.id = c.owner_id AS self, u.deleted_at IS NOT NULL AS gone, "
         "(SELECT COUNT(*) FROM messages m WHERE m.owner_id = ? AND m.peer_id = u.id "
         " AND m.outgoing = 0 AND m.read_at IS NULL) AS unread, "
         "(SELECT MAX(created_at) FROM messages m WHERE m.owner_id = ? AND m.peer_id = u.id) AS last_at, "
@@ -532,7 +532,9 @@ def cryptochat_inbox(ctx: Context) -> dict:
         conn.close()
     return {
         "claude_access": "on" if vault.expires_at(_user_id(ctx)) is not None else "off",
-        "contacts": [{"contact": _label(r), "unread": r["unread"], "last_message_at": _utc(r["last_at"])}
+        "contacts": [{"contact": _label(r), "unread": r["unread"], "last_message_at": _utc(r["last_at"]),
+                      **({"account": "eliminato: si leggono i messaggi vecchi, non si può più scrivergli"}
+                         if r["gone"] else {})}  # 🗑 0.28.0
                      for r in rows],
     }
 
@@ -856,6 +858,8 @@ def cryptochat_send_message(contact: str, text: str, ctx: Context) -> CallToolRe
         if len(found) != 1:
             return _result({"error": "Contatto non trovato o ambiguo", "matches": [_label(c) for c in found]})
         peer, me = found[0], _me(conn, user_id)
+        if peer["gone"]:  # 🗑 0.28.0
+            return _result({"error": "Questo account è stato eliminato: non si può più scrivergli. Dillo all'utente."})
         try:
             # 🎭 Le etichette ([NOME_1]) tornano i valori veri prima di cifrare; il messaggio resta 🎭 anche per
             # l'AI di chi lo riceve. Etichette sconosciute (inventate): restano e il riquadro avvisa.
