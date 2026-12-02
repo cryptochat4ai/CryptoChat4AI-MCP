@@ -151,7 +151,7 @@ Found a vulnerability? Please report it privately: see [SECURITY.md](SECURITY.md
 [Apache License 2.0](LICENSE). The names "CryptoChat4AI" and "CryptoChat4Skype" and their logos are not licensed
 (Apache-2.0, section 6). Third-party libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The predecessor, [CryptoChat4Skype](https://github.com/softandarts/CryptoChat4Skype) (2006–2016), is archived as a
+The predecessor, [CryptoChat4Skype](https://github.com/cryptochat4ai/CryptoChat4Skype) (2006–2016), is archived as a
 historic project.
 
 Powered by **[SOFT & ARTS](https://www.softandarts.com)**.
@@ -308,7 +308,7 @@ Hai trovato una vulnerabilità? Segnalacela in privato: vedi [SECURITY.md](SECUR
 [Apache License 2.0](LICENSE). I nomi "CryptoChat4AI" e "CryptoChat4Skype" e i loro loghi non sono concessi in
 licenza (Apache-2.0, sezione 6). Librerie di terzi: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Il predecessore, [CryptoChat4Skype](https://github.com/softandarts/CryptoChat4Skype) (2006–2016), è archiviato come
+Il predecessore, [CryptoChat4Skype](https://github.com/cryptochat4ai/CryptoChat4Skype) (2006–2016), è archiviato come
 progetto storico.
 
 Powered by **[SOFT & ARTS](https://www.softandarts.com)**.
