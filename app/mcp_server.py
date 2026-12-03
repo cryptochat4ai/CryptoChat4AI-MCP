@@ -25,7 +25,7 @@ from typing import Literal
 
 from mcp.server.apps import APP_MIME_TYPE, Apps, client_supports_apps
 from mcp.server.mcpserver import Context, MCPServer
-from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, Icon, ImageContent, TextContent, ToolAnnotations
 
 from . import __version__, auth, db, extract, files, i18n, interruttori, pagine, pubblico, push, segreti, vault
 from .keys import history as key_history
@@ -89,6 +89,11 @@ PANEL_HTML = os.path.join(os.path.dirname(__file__), "mcp_ui", "riquadro.html")
 mcp = MCPServer(
     name="CryptoChat4AI",
     version=__version__,
+    # 🖼️ 0.35.3 (utente: in Claude il connettore non ha l'icona): icona e sito nelle informazioni del server (MCP
+    # 2025-11-25); le icone si servono a ogni indirizzo (main.ICON_PATHS)
+    icons=[Icon(src=f"{auth.ORIGIN}/static/icons/icon-192.png", mime_type="image/png", sizes=["192x192"]),
+           Icon(src=f"{auth.ORIGIN}/static/icons/icon-512.png", mime_type="image/png", sizes=["512x512"])],
+    website_url="https://cryptochat4.ai",
     # Dichiara l'estensione MCP Apps (io.modelcontextprotocol/ui) in server/discover: senza, Claude non
     # disegna i riquadri. Tool e risorsa ui:// sono registrati sotto con il loro _meta.ui.
     extensions=[Apps()],
