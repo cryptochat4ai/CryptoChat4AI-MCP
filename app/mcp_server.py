@@ -473,7 +473,7 @@ def _masked_document(user_id: int, env: dict, f: dict, part: int) -> dict:
     """🎭 0.7.8: il testo del documento (estratto quando è stato mandato), mascherato come i messaggi 🎭, a pezzi."""
     text = masking.mask(user_id, f["text"], env.get("hide", []), env.get("show", []), f.get("found"), env.get("kinds"))
     if text is None:
-        return {"error": "Questo documento 🎭 non si può mascherare (non sembra in italiano): non va all'AI. Dillo "
+        return {"error": "Questo documento 🎭 non si può mascherare (non sembra in italiano né in inglese): non va all'AI. Dillo "
                          "all'utente in una frase: può aprirlo nell'app CryptoChat4AI."}
     pieces = extract.parts(text)
     part = max(1, min(part, len(pieces)))
@@ -681,7 +681,7 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
     if hidden:
         why = ("sono di prima: con i contatti il 🎭 non c'è più, e il server non maschera i testi"
                if not interruttori.contact_masking()
-               else "sono in una lingua che non sappiamo ancora mascherare (per ora solo l'italiano)" if masking.available()
+               else "sono in una lingua che non sappiamo ancora mascherare (per ora italiano e inglese)" if masking.available()
                else "il mascheramento non è ancora attivo su questo server")
         notes.append(f"{hidden} messaggi mascherati (🎭) non sono mostrati: {why}. Dillo all'utente in una frase; "
                      "può leggerli nella chat (cryptochat_private_chat) o nell'app.")
