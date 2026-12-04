@@ -413,6 +413,12 @@ def _masked_name(user_id: int, env: dict, f: dict) -> str:
     return _ai_doc_name(f.get("name"))
 
 
+# 🌍 0.36.2 (utente): un 🎭 in un'altra lingua non si blocca più (la lingua non si riconosce con certezza): Claude avvisa
+OTHER_LANGUAGE_NOTE = ("Il testo non sembra in italiano né in inglese: il 🎭 potrebbe aver lasciato visibili alcuni dati "
+                       "personali (per esempio date di nascita o codici). Dillo all'utente in una frase; se vedi un dato "
+                       "personale non nascosto, faglielo notare.")
+
+
 def _note_document(user_id: int, doc: dict, part: int) -> dict:
     """🔐 0.12.1: il documento 🎭 di una nota riservata, già mascherato dal dispositivo (impronte → etichette). Il server
     non ha la chiave del file: non lo può aprire."""
@@ -422,6 +428,8 @@ def _note_document(user_id: int, doc: dict, part: int) -> dict:
             "valori veri. La stessa etichetta indica sempre lo stesso valore. Dillo SEMPRE all'utente in una frase prima "
             "di rispondere. Se scrivi una versione nuova, usa le stesse etichette e prepara il documento COMPLETO: i dati "
             "veri li rimette l'app CryptoChat4AI.")
+    if masking.other_language(pieces[part - 1]):
+        note += " " + OTHER_LANGUAGE_NOTE
     if part < len(pieces):
         note += f" Il documento continua: per il pezzo successivo chiama di nuovo con part={part + 1}."
     return {"name": _ai_doc_name(doc.get("name")), "masked": True,
@@ -462,6 +470,8 @@ def _note_pages(user_id: int, doc: dict, pages: list[dict], part: int) -> CallTo
             "rettangoli non c'è niente da leggere. Usa le immagini per impaginazione, tabelle e struttura, e il testo "
             "qui sopra per le parole. Dillo SEMPRE all'utente in una frase prima di rispondere. Se scrivi una versione "
             "nuova, usa le stesse etichette e prepara il documento COMPLETO: i dati veri li rimette l'app CryptoChat4AI.")
+    if page_text and masking.other_language(page_text):
+        note += " " + OTHER_LANGUAGE_NOTE
     if part < parts:
         note += f" Il documento continua: per le pagine successive chiama di nuovo con part={part + 1}."
     info = _secretless({"name": _ai_doc_name(doc.get("name")), "masked": True, "pages": len(pages), "part": part, "parts": parts,
@@ -473,8 +483,8 @@ def _masked_document(user_id: int, env: dict, f: dict, part: int) -> dict:
     """🎭 0.7.8: il testo del documento (estratto quando è stato mandato), mascherato come i messaggi 🎭, a pezzi."""
     text = masking.mask(user_id, f["text"], env.get("hide", []), env.get("show", []), f.get("found"), env.get("kinds"))
     if text is None:
-        return {"error": "Questo documento 🎭 non si può mascherare (non sembra in italiano né in inglese): non va all'AI. Dillo "
-                         "all'utente in una frase: può aprirlo nell'app CryptoChat4AI."}
+        return {"error": "Questo documento 🎭 non si può mascherare adesso (il modello non è disponibile): non va all'AI. "
+                         "Dillo all'utente in una frase: può aprirlo nell'app CryptoChat4AI, oppure riprovare tra poco."}
     pieces = extract.parts(text)
     part = max(1, min(part, len(pieces)))
     result = {"name": _masked_name(user_id, env, f), "masked": True, "part": part, "parts": len(pieces),
@@ -488,6 +498,8 @@ def _masked_document(user_id: int, env: dict, f: dict, part: int) -> dict:
             "dall'inizio alla fine, con le modifiche al loro posto e tutto il resto identico (etichette comprese), anche "
             "se l'utente ti ha chiesto di cambiare solo alcune parti: deve poterlo scaricare in Word così com'è. Solo le "
             "parti cambiate se l'utente lo chiede espressamente; cosa hai cambiato diglielo in chat, non nel documento.")
+    if masking.other_language(pieces[part - 1]):
+        note += " " + OTHER_LANGUAGE_NOTE
     if part < len(pieces):
         note += f" Il documento continua: per il pezzo successivo chiama di nuovo con part={part + 1}."
     result["note"] = note
@@ -605,7 +617,7 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
                     item["private"] = True
                     private += 1
                 elif i in masked and masked[i] is None:
-                    # 🎭 che non si può mascherare (lingua diversa dall'italiano, modello assente): non va all'AI
+                    # 🎭 che non si può mascherare (modello assente; 🌍 0.36.2: la lingua non blocca più): non va all'AI
                     item["hidden"] = True
                     hidden += 1
                 else:
@@ -617,6 +629,8 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
                     item.update(text=text, written_by_claude=env.get("via") == "claude")
                     if i in masked:
                         item["masked"] = True
+                        if masking.other_language(text):  # 🌍 0.36.2
+                            item["other_language"] = True
                         if env.get("_ai") and isinstance(env.get("doc"), dict) and row["file_id"]:
                             # 🔐 0.12.1: documento 🎭 di una nota riservata: solo il testo mascherato dal dispositivo
                             item["attachment"] = {"attachment_id": row["file_id"], "kind": "documento", "masked": True,
@@ -681,10 +695,12 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
     if hidden:
         why = ("sono di prima: con i contatti il 🎭 non c'è più, e il server non maschera i testi"
                if not interruttori.contact_masking()
-               else "sono in una lingua che non sappiamo ancora mascherare (per ora italiano e inglese)" if masking.available()
+               else "il modello che li maschera non è disponibile in questo momento" if masking.available()
                else "il mascheramento non è ancora attivo su questo server")
         notes.append(f"{hidden} messaggi mascherati (🎭) non sono mostrati: {why}. Dillo all'utente in una frase; "
                      "può leggerli nella chat (cryptochat_private_chat) o nell'app.")
+    if other := sum(1 for m in messages if m.get("other_language")):
+        notes.append(f"{other} messaggi 🎭 (other_language=true): " + OTHER_LANGUAGE_NOTE)
     if any(m.get("masked") for m in messages):
         # 0.6.6 (utente): Claude ha controllato gli importi di un contratto 🎭 senza dire che i dati erano nascosti
         notes.append("Nei messaggi con masked=true nomi e dati personali sono etichette come [NOME_1] e tu NON vedi i "
