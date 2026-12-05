@@ -14,7 +14,7 @@ The open-source MCP server that lets the AI (for now Claude) work on your <b>end
 👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: no installation, it works in your browser · <a href="#italiano">🇮🇹 Italiano</a>
 </p>
 
-> **BETA** · This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 0.38.1).
+> **BETA** · This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 0.38.2).
 > It is published so that anyone can read and verify what the server does with your messages.
 > It does not run on its own: see [What is not here](#what-is-not-here).
 
@@ -124,7 +124,8 @@ They stay in the code, in plain sight, so you can see exactly what they would ch
   [How we measure 🎭 Masking](https://cryptochat4.ai/come-misuriamo?lang=en).
 - So this code does **not run on its own**: it imports modules that are not published (`db`, `auth`, `files`,
   `masking`, `push`, `i18n`, `pubblico`). References like `md/….md` in the comments point to internal design notes.
-- Comments, and the texts the server gives the AI, are in Italian.
+- Comments are in Italian. The texts the server gives the AI are in English: Claude answers in the user's language.
+- 🎭 Masking works with texts in Italian and English (English is in testing).
 
 ## Requirements
 
@@ -172,7 +173,7 @@ Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle
 👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: nessuna installazione, funziona nel tuo browser
 </p>
 
-> **BETA** · È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 0.38.1).
+> **BETA** · È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 0.38.2).
 > Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
 > Non si avvia da solo: vedi [Cosa non c'è](#cosa-non-cè).
 
@@ -282,6 +283,9 @@ Restano nel codice, in vista, così si vede esattamente cosa cambierebbero.
   [Come misuriamo il 🎭 Mascherato](https://cryptochat4.ai/come-misuriamo?lang=it).
 - Per questo il codice **non si avvia da solo**: importa moduli non pubblicati (`db`, `auth`, `files`, `masking`,
   `push`, `i18n`, `pubblico`). I riferimenti `md/….md` nei commenti rimandano a note di progetto interne.
+- I commenti sono in italiano. I testi che il server dà all'AI sono in inglese: Claude risponde nella lingua di chi
+  lo usa.
+- Il 🎭 Mascherato funziona con i testi in italiano e in inglese (l'inglese è in prova).
 
 ### Requisiti
 
