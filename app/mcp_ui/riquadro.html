@@ -395,7 +395,8 @@
       startPrivate();
     } else {
       // 0.9.5 (utente): il destinatario anche sul pulsante, che con un testo lungo è l'unica cosa in vista
-      const who = data.self ? t("A me stesso ({0})", to) : to;
+      // 0.37.1: per "A me stesso" il nome arriva già come "@nome (A me stesso)": il @nome da solo, una volta
+      const who = data.self ? t("A me stesso ({0})", to.replace(/\s*\(A me stesso\)\s*$/, "")) : to;
       $("confirm-to").textContent = who;
       $("confirm-send").textContent = data.self ? t("Invia ad A me stesso") : t("Invia a {0}", to);
       renderMd($("confirm-text"), data.text);

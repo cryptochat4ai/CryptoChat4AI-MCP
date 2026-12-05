@@ -82,8 +82,8 @@ def _panel_locked(user_id: int) -> dict:
 # riscaricare dopo una modifica si cambia l'indirizzo (v2 = handshake, v3 = chat privata, v4 = aggiornamento automatico,
 # v5 = Invio per mandare, v6 = avviso "accesso di Claude spento", v7 = tutta la conversazione).
 # I vecchi indirizzi restano e restituiscono la pagina nuova.
-PANEL_UI = "ui://cryptochat4ai/riquadro-v24.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"; 🌍 0.37.0: «Open CryptoChat4AI» in inglese
-OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v23.html", "ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
+PANEL_UI = "ui://cryptochat4ai/riquadro-v25.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"; 🌍 0.37.0: «Open CryptoChat4AI» in inglese; 0.37.1: "A me stesso" una volta sola
+OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v24.html", "ui://cryptochat4ai/riquadro-v23.html", "ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
 PANEL_HTML = os.path.join(os.path.dirname(__file__), "mcp_ui", "riquadro.html")
 
 mcp = MCPServer(
@@ -115,7 +115,8 @@ mcp = MCPServer(
         "\"Note to self\" (a 🙈 stays 🙈 until they tap \"🎭 Prepare for Claude\" there, from a PC or Mac) and you "
         "read it there. "
         "In masked (🎭) messages names and personal data are replaced by labels such as [NOME_1]: use them exactly as "
-        "they are, also in the messages you prepare (the user sees the real values), and do not try to guess them. "
+        "they are, also in the messages you prepare (the user sees the real values in the CryptoChat4AI app), and do not try to "
+        "guess them. "
         "The same label always means the same value and different values always have different labels: do not doubt "
         "it. [DATO_1], [DATO_2]… are words the user chose to hide by hand (often places or details): treat them as any "
         "other data. When you answer about a 🎭 message, always remind the user that you cannot see that data. "
@@ -128,7 +129,8 @@ mcp = MCPServer(
         "The \"Note to self\" chat (the user's own @name, shown as \"A me stesso\") holds drafts and documents the "
         "user sends to themselves, often as 🎭, to work on them with you before sending them to someone: read them with "
         "cryptochat_read_messages; if they ask for a new version, prepare it with cryptochat_send_message to \"note to "
-        "self\" using the labels: in the confirmation panel the user sees the real data. A new version of a document is "
+        "self\" using the labels: the confirmation panel keeps the labels too, and the user sees the real data in the "
+        "CryptoChat4AI app after pressing Send. A new version of a document is "
         "always the COMPLETE document, from start to end, with the changes in place and everything else identical "
         "(labels included), even if the user asked you to change only some parts: they must be able to download it as "
         "Word as it is. Only the changed parts if the user explicitly asks; tell them in the chat what you changed, not "
@@ -403,7 +405,7 @@ def _masked_doc(env: dict, f: dict) -> bool:
 
 
 CODE_RE = re.compile(r"[A-Z]{2}\d{3}")
-CODE_NAME_RE = re.compile(r"Mascherato-[A-Z]{2}\d{3}(\.[a-z0-9]{1,8})?")
+CODE_NAME_RE = re.compile(r"(?:Mascherato|Masked)-[A-Z]{2}\d{3}(\.[a-z0-9]{1,8})?")  # 🌍 0.37.1: anche in inglese
 
 
 def _ai_doc_name(name) -> str:
@@ -418,7 +420,8 @@ def _ai_doc_name(name) -> str:
 def _masked_name(user_id: int, env: dict, f: dict) -> str:
     code = env.get("code")
     if isinstance(code, str) and CODE_RE.fullmatch(code):  # 🏷 0.27.6
-        return f"Mascherato-{code}{extract.ext_of(str(f.get('name') or ''))}"
+        prefix = "Masked" if _lang(user_id) == "en" else "Mascherato"  # 🌍 0.37.1: come lo vede l'utente nell'app
+        return f"{prefix}-{code}{extract.ext_of(str(f.get('name') or ''))}"
     return _ai_doc_name(f.get("name"))
 
 
@@ -505,7 +508,7 @@ def _masked_document(user_id: int, env: dict, f: dict, part: int) -> dict:
             "values always have different labels: do not doubt it. [DATO_1], [DATO_2]… are words the user chose to "
             "hide by hand (often places or details): treat them as any other data. The real file (layout, images) "
             "stays with the user. ALWAYS tell the user in one sentence before answering. If you write a new version, "
-            "use the same labels (the confirmation panel shows the real data again) and prepare the COMPLETE document, "
+            "use the same labels (the CryptoChat4AI app puts the real data back) and prepare the COMPLETE document, "
             "from start to end, with the changes in place and everything else identical (labels included), even if "
             "the user asked you to change only some parts: they must be able to download it as Word as it is. Only the "
             "changed parts if the user explicitly asks; tell them in the chat what you changed, not in the document.")
