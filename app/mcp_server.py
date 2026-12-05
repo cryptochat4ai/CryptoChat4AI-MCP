@@ -82,8 +82,8 @@ def _panel_locked(user_id: int) -> dict:
 # riscaricare dopo una modifica si cambia l'indirizzo (v2 = handshake, v3 = chat privata, v4 = aggiornamento automatico,
 # v5 = Invio per mandare, v6 = avviso "accesso di Claude spento", v7 = tutta la conversazione).
 # I vecchi indirizzi restano e restituiscono la pagina nuova.
-PANEL_UI = "ui://cryptochat4ai/riquadro-v25.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"; 🌍 0.37.0: «Open CryptoChat4AI» in inglese; 0.37.1: "A me stesso" una volta sola
-OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v24.html", "ui://cryptochat4ai/riquadro-v23.html", "ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
+PANEL_UI = "ui://cryptochat4ai/riquadro-v26.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"; 🌍 0.37.0: «Open CryptoChat4AI» in inglese; 0.37.1: "A me stesso" una volta sola; 💬 0.38.0: messaggi letti
+OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v25.html", "ui://cryptochat4ai/riquadro-v24.html", "ui://cryptochat4ai/riquadro-v23.html", "ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
 PANEL_HTML = os.path.join(os.path.dirname(__file__), "mcp_ui", "riquadro.html")
 
 mcp = MCPServer(
@@ -544,7 +544,10 @@ def panel_ui() -> str:
     with open(PANEL_HTML, encoding="utf-8") as f:
         html = f.read()
     # 🌐 0.6.0: le traduzioni inglesi dei suoi testi, dentro la pagina (il riquadro non carica file)
-    return html.replace("/*CC4_EN*/{}", json.dumps(i18n.table_for(html), ensure_ascii=False))
+    # 💬 0.38.0: anche degli errori che il server manda al riquadro in italiano (prima restavano in italiano)
+    texts = html + "\n".join((PRIVATE_IN_APP, vault.NO_AI_KEY, "Contatto non trovato o ambiguo",
+                              "Messaggio non trovato in questa chat (cancellato o scaduto?)"))
+    return html.replace("/*CC4_EN*/{}", json.dumps(i18n.table_for(texts), ensure_ascii=False))
 
 
 for _old_uri in OLD_PANEL_UIS:
@@ -583,8 +586,10 @@ def cryptochat_find_contact(name: str, ctx: Context) -> dict:
 
 
 @mcp.tool(annotations=ToolAnnotations(title="Read messages", readOnlyHint=False, destructiveHint=False,
-                                      idempotentHint=True))
-def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, message_id: int | None = None) -> dict:
+                                      idempotentHint=True),
+          meta={"ui": {"resourceUri": PANEL_UI}, "ui/resourceUri": PANEL_UI})  # 💬 0.38.0: i messaggi letti
+def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10,
+                             message_id: int | None = None) -> CallToolResult:
     """CryptoChat4AI (encrypted chat): reads (decrypting them) the latest messages of the conversation with a contact,
     oldest first. Requires Claude's access to be on. PRIVATE messages cannot be read by the AI: they appear without text;
     if the user wants to see them, use cryptochat_private_chat. MASKED messages have names and personal data replaced by
@@ -597,7 +602,8 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
     try:
         found = _find(conn, user_id, contact)
         if len(found) != 1:
-            return {"error": "Contact not found or ambiguous", "matches": [_label(c) for c in found]}
+            return _result({"error": "Contact not found or ambiguous", "matches": [_label(c) for c in found]},
+                           meta=_read_meta(user_id, error="Contatto non trovato o ambiguo"))
         peer, me = found[0], _me(conn, user_id)
         rows = conn.execute(
             "SELECT id, outgoing, nonce, ciphertext, scheme, kv, peer_kv, ai_nonce, ai_ciphertext, created_at, file_id FROM messages "
@@ -606,7 +612,8 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
             (user_id, peer["id"], message_id, message_id, max(1, min(limit, 50))),
         ).fetchall()
         if message_id is not None and not rows:
-            return {"error": "Message not found in this chat (deleted or expired?)"}
+            return _result({"error": "Message not found in this chat (deleted or expired?)"},
+                           meta=_read_meta(user_id, error="Messaggio non trovato in questa chat (cancellato o scaduto?)"))
         mine, theirs = _histories(conn, user_id, peer["id"])
         try:
             envs = [_open(user_id, row, mine, theirs, me, peer) for row in reversed(rows)]
@@ -670,7 +677,7 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
                         read_ids.append(row["id"])
                 messages.append(item)
         except vault.VaultLocked:
-            return _locked(user_id)
+            return _result(_locked(user_id))  # 💬 0.38.0: nel riquadro il banner rosso, come per le bozze
         conn.executemany(
             "UPDATE messages SET read_at = ? WHERE id = ? AND owner_id = ? AND read_at IS NULL",
             [(datetime.now(timezone.utc).isoformat(), mid, user_id) for mid in read_ids],
@@ -749,9 +756,21 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10, messag
                      f"{messages[-1]['message_id']} · 15:55, …\". If they then ask \"open no. X\" or \"read no. X\", "
                      "work on that message: for an attachment use cryptochat_read_attachment with its attachment_id "
                      "(if you don't have it, first cryptochat_read_messages with message_id X).")
+    if messages and message_id is None:
+        # 💬 0.38.0 (md/RIQUADRO_LETTURA.md): gli stessi messaggi sono nel riquadro, per l'utente (con message_id
+        # Claude di solito lavora su quel documento: niente nota)
+        notes.append("The user also sees these messages in the CryptoChat4AI panel above (🙈 private ones closed, long "
+                     "ones shortened): do not copy them out one by one unless they ask; answer what they asked.")
     if notes:
         result["note"] = " ".join(notes)
-    return result
+    # Il riquadro usa gli stessi dati del modello (structuredContent): in _meta solo come mostrarli
+    return _result(result, meta=_read_meta(user_id, me=f"@{me['username']}"))
+
+
+def _read_meta(user_id: int, **extra) -> dict:
+    """💬 0.38.0: per il riquadro dei messaggi letti (il modello non legge _meta). error = il testo in italiano per il
+    riquadro, che lo traduce (al modello va quello in inglese)."""
+    return {"cc4ai": {"mode": "read", "lang": _lang(user_id), "site": SITE_URL, **extra}}
 
 
 LONG_TEXT = 1500  # caratteri: sopra, un messaggio conta come "lungo" (contratti, documenti incollati)
