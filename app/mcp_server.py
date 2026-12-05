@@ -82,8 +82,8 @@ def _panel_locked(user_id: int) -> dict:
 # riscaricare dopo una modifica si cambia l'indirizzo (v2 = handshake, v3 = chat privata, v4 = aggiornamento automatico,
 # v5 = Invio per mandare, v6 = avviso "accesso di Claude spento", v7 = tutta la conversazione).
 # I vecchi indirizzi restano e restituiscono la pagina nuova.
-PANEL_UI = "ui://cryptochat4ai/riquadro-v26.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"; 🌍 0.37.0: «Open CryptoChat4AI» in inglese; 0.37.1: "A me stesso" una volta sola; 💬 0.38.0: messaggi letti
-OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v25.html", "ui://cryptochat4ai/riquadro-v24.html", "ui://cryptochat4ai/riquadro-v23.html", "ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
+PANEL_UI = "ui://cryptochat4ai/riquadro-v27.html"  # 0.12.2: dopo Invia "accesso tolto"; 🗑 0.28.0: "gone"; 🌍 0.37.0: «Open CryptoChat4AI» in inglese; 0.37.1: "A me stesso" una volta sola; 💬 0.38.0: messaggi letti; 0.38.1: dati in structuredContent
+OLD_PANEL_UIS = ["ui://cryptochat4ai/riquadro-v26.html", "ui://cryptochat4ai/riquadro-v25.html", "ui://cryptochat4ai/riquadro-v24.html", "ui://cryptochat4ai/riquadro-v23.html", "ui://cryptochat4ai/riquadro-v21.html", "ui://cryptochat4ai/riquadro-v20.html", "ui://cryptochat4ai/riquadro-v19.html", "ui://cryptochat4ai/riquadro-v18.html", "ui://cryptochat4ai/riquadro-v17.html", "ui://cryptochat4ai/riquadro-v16.html", "ui://cryptochat4ai/riquadro-v15.html", "ui://cryptochat4ai/riquadro-v14.html", "ui://cryptochat4ai/riquadro-v13.html", "ui://cryptochat4ai/riquadro-v12.html", "ui://cryptochat4ai/riquadro-v11.html", "ui://cryptochat4ai/riquadro-v10.html", "ui://cryptochat4ai/riquadro-v9.html", "ui://cryptochat4ai/riquadro-v8.html", "ui://cryptochat4ai/riquadro-v7.html", "ui://cryptochat4ai/riquadro-v6.html", "ui://cryptochat4ai/riquadro-v5.html", "ui://cryptochat4ai/riquadro-v4.html", "ui://cryptochat4ai/riquadro-v3.html","ui://cryptochat4ai/conferma-invio-v2.html", "ui://cryptochat4ai/conferma-invio.html"]
 PANEL_HTML = os.path.join(os.path.dirname(__file__), "mcp_ui", "riquadro.html")
 
 mcp = MCPServer(
@@ -585,8 +585,10 @@ def cryptochat_find_contact(name: str, ctx: Context) -> dict:
     return {"matches": [_label(c) for c in found]}
 
 
+# 💬 0.38.1: "open world" come la bozza (i messaggi li scrivono altre persone), non più "idempotente": con quel segno
+# claude.ai chiudeva il riquadro dentro "Usato…" appena Claude rispondeva (lo lasciava aperto per la bozza)
 @mcp.tool(annotations=ToolAnnotations(title="Read messages", readOnlyHint=False, destructiveHint=False,
-                                      idempotentHint=True),
+                                      openWorldHint=True),
           meta={"ui": {"resourceUri": PANEL_UI}, "ui/resourceUri": PANEL_UI})  # 💬 0.38.0: i messaggi letti
 def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10,
                              message_id: int | None = None) -> CallToolResult:
@@ -763,8 +765,10 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10,
                      "ones shortened): do not copy them out one by one unless they ask; answer what they asked.")
     if notes:
         result["note"] = " ".join(notes)
-    # Il riquadro usa gli stessi dati del modello (structuredContent): in _meta solo come mostrarli
-    return _result(result, meta=_read_meta(user_id, me=f"@{me['username']}"))
+    # 💬 0.38.1: come per la bozza, il riquadro ha dati suoi (structuredContent): gli stessi del modello più come
+    # mostrarli (modo, lingua, sito, @nome); in _meta lo stesso, per i client che leggono solo lì
+    panel = {"mode": "read", "lang": _lang(user_id), "site": SITE_URL, "me": f"@{me['username']}"}
+    return _result(result, ui={**result, **panel}, meta={"cc4ai": panel})
 
 
 def _read_meta(user_id: int, **extra) -> dict:

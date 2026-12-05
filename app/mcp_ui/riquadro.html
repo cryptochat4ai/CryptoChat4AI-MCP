@@ -410,6 +410,8 @@
             data.user);
       return;
     }
+    // 💬 0.38.1: i dati del riquadro dei messaggi letti anche in structuredContent (come per la bozza)
+    if (data.mode === "read" && !ids) ids = { mode: "read", lang: data.lang, site: data.site, me: data.me };
     if (ids && ids.mode === "read") {
       setLang(ids.lang);
       site = ids.site || "";
