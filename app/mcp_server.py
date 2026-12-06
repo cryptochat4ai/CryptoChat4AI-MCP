@@ -722,8 +722,9 @@ def cryptochat_read_messages(contact: str, ctx: Context, limit: int = 10,
                if not interruttori.contact_masking()
                else "the model that masks them is not available right now" if masking.available()
                else "masking is not active on this server yet")
+        where = "in the chat (cryptochat_private_chat) or in the app" if interruttori.full_ring() else "in the app"
         notes.append(f"{hidden} masked (🎭) messages are not shown: {why}. Tell the user in one sentence; they can "
-                     "read them in the chat (cryptochat_private_chat) or in the app.")
+                     f"read them {where}.")
     if other := sum(1 for m in messages if m.get("other_language")):
         notes.append(f"{other} 🎭 messages (other_language=true): " + OTHER_LANGUAGE_NOTE)
     if any(m.get("masked") for m in messages):
@@ -1103,6 +1104,35 @@ def cryptochat_private_chat(contact: str, ctx: Context) -> CallToolResult:
         ui={"mode": "private", "to": to, "site": SITE_URL, "lang": _lang(user_id)},
         meta={"cc4ai": {"panel_token": _new_panel(user_id, found[0]["id"])}},
     )
+
+
+# 🧰 0.38.5 (catalogo di Anthropic: chi rivede prova ogni strumento): senza il portachiavi (produzione) la chat privata
+# nel riquadro non c'è, quindi lo strumento non si elenca e le descrizioni non lo nominano. Se Claude lo chiama lo
+# stesso (elenco vecchio in cache), risponde PRIVATE_IN_APP come prima.
+PRIVATE_CHAT_TOOL = "cryptochat_private_chat"
+PRIVATE_CHAT_OFF = {  # frase della descrizione (gli a capo contano come spazi) → al suo posto
+    "if the user wants to see them, use cryptochat_private_chat.":
+        "the user reads and writes them only in the CryptoChat4AI app.",
+    "use cryptochat_private_chat instead.": "they write it in the CryptoChat4AI app.",
+}
+_sdk_list_tools = mcp.list_tools
+
+
+def _without_private_chat(description: str | None) -> str | None:
+    for old, new in PRIVATE_CHAT_OFF.items():
+        description = re.sub(r"\s+".join(map(re.escape, old.split())), new, description or "")
+    return description
+
+
+async def _list_tools():
+    tools = await _sdk_list_tools()
+    if interruttori.full_ring():
+        return tools
+    return [t.model_copy(update={"description": _without_private_chat(t.description)})
+            for t in tools if t.name != PRIVATE_CHAT_TOOL]
+
+
+mcp.list_tools = _list_tools  # _handle_list_tools chiama self.list_tools()
 
 
 # 🔐 0.19.0 (tappa 3): senza il portachiavi il server non apre i 🙈, quindi niente riquadro privato
