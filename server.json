@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cryptochat4ai/cryptochat4ai",
+  "title": "CryptoChat4AI",
+  "description": "Hybrid Post-Quantum encrypted chat: Claude reads only what you allow, with personal data masked.",
+  "repository": {
+    "url": "https://github.com/cryptochat4ai/CryptoChat4AI-MCP",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.cryptochat4.ai/mcp"
+    }
+  ]
+}
