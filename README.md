@@ -18,7 +18,7 @@ The open-source MCP server that lets the AI (for now Claude) work on your <b>end
 > It is published so that anyone can read and verify what the server does with your messages.
 > It does not run on its own: see [What is not here](#what-is-not-here).
 
-🛡️ **Classical + Post-Quantum Encryption:** [P-384](https://en.wikipedia.org/wiki/P-384) +
+🛡️ **Hybrid Post-Quantum Encryption** (classical + post-quantum): [P-384](https://en.wikipedia.org/wiki/P-384) +
 [ML-KEM-1024](https://en.wikipedia.org/wiki/ML-KEM) (NIST standards, highest level).
 The level the [NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) requires for
 government systems.
@@ -27,6 +27,16 @@ government systems.
 [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + control decision model (trained with
 [Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) as its teacher), on your device.
 → **[How we measure it](https://cryptochat4.ai/come-misuriamo?lang=en)**: numbers, method and what still gets through.
+
+## See it in Claude
+
+All data in these screenshots is invented.
+
+<p align="center"><img src="images/claude-read-messages.png" width="760" alt="Claude summarizes an encrypted chat: the CryptoChat4AI panel shows the messages Claude read, with the private one closed"></p>
+<p align="center"><i>Claude reads and summarizes a chat: the panel shows exactly what Claude read; 🙈 Private messages stay closed.</i></p>
+
+<p align="center"><img src="images/claude-masked-contract.png" width="520" alt="Claude prepares a new version of a masked contract: names and personal data are labels such as [NOME_1]"></p>
+<p align="center"><i>Claude prepares a complete new version of a 🎭 Masked contract: it only sees labels such as [NOME_1]; the real values come back in the app after you press Send.</i></p>
 
 ## In short
 
@@ -177,7 +187,7 @@ Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle
 > Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
 > Non si avvia da solo: vedi [Cosa non c'è](#cosa-non-cè).
 
-🛡️ **Cifratura Classica + Post-Quantistica:** [P-384](https://en.wikipedia.org/wiki/P-384) +
+🛡️ **Cifratura Ibrida Post-Quantistica** (classica + post-quantistica): [P-384](https://en.wikipedia.org/wiki/P-384) +
 [ML-KEM-1024](https://it.wikipedia.org/wiki/Kyber) (standard NIST, livello massimo).
 Livello richiesto dall'[NSA](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite) per i
 sistemi governativi.
@@ -186,6 +196,16 @@ sistemi governativi.
 [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) + modello decisionale di controllo (addestrato con
 [Rizzo-Flow](https://github.com/Rizzo-AI-Academy/rizzo-flow) come insegnante), sul tuo dispositivo.
 → **[Come lo misuriamo](https://cryptochat4.ai/come-misuriamo?lang=it)**: numeri, metodo e cosa sfugge ancora.
+
+### Guardalo in Claude
+
+I dati di questi screenshot sono tutti inventati (le immagini sono quelle della parte inglese).
+
+<p align="center"><img src="images/claude-read-messages.png" width="760" alt="Claude riassume una chat cifrata: il riquadro di CryptoChat4AI mostra i messaggi letti, con quello privato chiuso"></p>
+<p align="center"><i>Claude legge e riassume una chat: il riquadro mostra esattamente cosa ha letto; i 🙈 Privati restano chiusi.</i></p>
+
+<p align="center"><img src="images/claude-masked-contract.png" width="520" alt="Claude prepara una nuova versione di un contratto mascherato: nomi e dati personali sono etichette come [NOME_1]"></p>
+<p align="center"><i>Claude prepara la nuova versione completa di un contratto 🎭 Mascherato: vede solo etichette come [NOME_1]; i valori veri tornano nell'app dopo Invia.</i></p>
 
 ### In breve
 
