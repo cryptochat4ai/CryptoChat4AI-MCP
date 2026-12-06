@@ -538,7 +538,8 @@ def _size(n) -> str:
     return f"{n / 2**20:.1f} MB".replace(".", ",")
 
 
-@mcp.resource(PANEL_UI, name="Riquadro CryptoChat4AI", mime_type=APP_MIME_TYPE,
+# 🌍 0.38.6: nome in inglese, come titoli e descrizioni degli strumenti (catalogo di Anthropic)
+@mcp.resource(PANEL_UI, name="CryptoChat4AI panel", mime_type=APP_MIME_TYPE,
               meta={"ui": {"prefersBorder": True}})
 def panel_ui() -> str:
     with open(PANEL_HTML, encoding="utf-8") as f:
@@ -551,8 +552,19 @@ def panel_ui() -> str:
 
 
 for _old_uri in OLD_PANEL_UIS:
-    mcp.resource(_old_uri, name="Riquadro CryptoChat4AI (indirizzo precedente)", mime_type=APP_MIME_TYPE,
+    mcp.resource(_old_uri, name="CryptoChat4AI panel (previous address)", mime_type=APP_MIME_TYPE,
                  meta={"ui": {"prefersBorder": True}})(panel_ui)
+
+# 🧰 0.38.6 (catalogo di Anthropic: il portale mostrava "26 risorse"): nell'elenco solo il riquadro attuale; gli
+# indirizzi vecchi restano leggibili (resources/read) per i client con un elenco di strumenti in cache
+_sdk_list_resources = mcp.list_resources
+
+
+async def _list_resources():
+    return [r for r in await _sdk_list_resources() if str(r.uri) not in OLD_PANEL_UIS]
+
+
+mcp.list_resources = _list_resources  # _handle_list_resources chiama self.list_resources()
 
 
 @mcp.tool(annotations=ToolAnnotations(title="Inbox", readOnlyHint=True))
