@@ -14,7 +14,7 @@ The open-source MCP server that lets the AI (for now Claude) work on your <b>end
 👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: no installation, it works in your browser · <a href="#italiano">🇮🇹 Italiano</a>
 </p>
 
-> This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 1.0.1).
+> This is the code that runs on [app.cryptochat4.ai](https://app.cryptochat4.ai) (version 1.0.4).
 > It is published so that anyone can read and verify what the server does with your messages.
 > It does not run on its own: see [What is not here](#what-is-not-here).
 
@@ -183,7 +183,7 @@ Il server MCP open source che permette all'AI (per ora Claude) di lavorare sulle
 👉 <b><a href="https://cryptochat4.ai">cryptochat4.ai</a></b>: nessuna installazione, funziona nel tuo browser
 </p>
 
-> È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 1.0.1).
+> È il codice che gira su [app.cryptochat4.ai](https://app.cryptochat4.ai) (versione 1.0.4).
 > Lo pubblichiamo perché chiunque possa leggere e verificare cosa fa il server con i tuoi messaggi.
 > Non si avvia da solo: vedi [Cosa non c'è](#cosa-non-cè).
 

@@ -7,7 +7,7 @@
     "url": "https://github.com/cryptochat4ai/CryptoChat4AI-MCP",
     "source": "github"
   },
-  "version": "1.0.1",
+  "version": "1.0.4",
   "remotes": [
     {
       "type": "streamable-http",
